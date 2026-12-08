@@ -1012,7 +1012,7 @@ table.zt tr.z:hover td{background:#faf3ea}
 #matchPill .car{margin-left:6px;color:var(--gold-l);font-size:11px}
 #mdd,#vdd{position:absolute;top:58px;z-index:1200;background:#fff;color:var(--ink);border-radius:12px;box-shadow:0 14px 40px rgba(40,10,20,.3);width:340px;max-height:430px;overflow:auto;padding:6px;display:none;border-top:3px solid var(--gold)}
 #mdd.show,#vdd.show{display:block}
-#venuePill{cursor:default;user-select:none}
+#venuePill{cursor:pointer;user-select:none} #venuePill:hover{background:rgba(255,255,255,.2)}
 
 #venuePill .car{margin-left:6px;color:var(--gold-l);font-size:11px}
 #vdd{width:300px}
@@ -1264,7 +1264,7 @@ body.mob .hbtn{width:36px}
         </div>
         <div class="g" style="grid-template-columns:1fr 1fr .8fr auto;align-items:end">
           <div><label>Competition</label><input id="fComp" value="Varsity Cup"></div>
-          <div><label>Stadium</label><select id="fVenue"><option value="danie">Danie Craven Stadium</option></select></div>
+          <div><label>Stadium</label><select id="fVenue"><option value="danie">Danie Craven Stadium</option><option value="coetzenburg">Coetzenburg Stadium</option></select></div>
           <div><label>Home or away</label><select id="fHome"><option value="1">Home</option><option value="0">Away</option></select></div>
           <button class="btn pri" id="fSave">Add</button>
         </div>
@@ -1401,6 +1401,12 @@ const STADIUMS = {
   athlone: {id:'athlone', name:'Athlone Stadium', city:'Cape Town (Athlone)', center:[-33.96187, 18.51736], capacity:34000, rot:3,
             model:{W:{rows:26,len:104,roof:true,name:'Main stand (West)'}, E:{rows:22,len:104,roof:true,name:'East Stand'}, N:{rows:12,len:72,name:'North side'}, S:{rows:48,len:84,name:'South side'}, sx:38, sz:62, club:false}},
 };
+// Maties (Jurre 8 dec): Coetzenburg als tweede locatie. Ligt naast Danie Craven en zit al in dezelfde 3D-wereld en kaart (world:'danie');
+// alleen het middelpunt, de naam en de capaciteit verschillen. Capaciteit 8.000 (Wikipedia, Coetzenburg Stadium).
+STADIUMS.coetzenburg = {...STADIUMS.danie, id:'coetzenburg', name:'Coetzenburg Stadium', city:'Stellenbosch', center:[-33.93981, 18.86989], capacity:8000, world:'danie'};
+const MS_VENUES = ['danie','coetzenburg'];
+const worldId = v => (v && (v.world||v.id)) || 'danie';   // welke 3D-wereld/kaartkoppeling een locatie gebruikt
+const isDCWorld = v => worldId(v)==='danie';
 const STADIUM = STADIUMS.danie;
 const TYPES = {
   security:  {label:'Security officer',    plural:'Security officers',            color:'#6e0c2c', g:'SO'},
@@ -1485,7 +1491,7 @@ if(!db || !db.plans){
   try{ const old=JSON.parse(localStorage.getItem('sfc-security-dashboard-v2')); if(old && old.items && (old.items.length||old.routes.length||old.zones.length)) db.plans.base=old; }catch(e){}
 }
 if(SFC_MODE!=='steward') PAST.map(mkMatch).forEach(pm=>{ const ex=db.matches.find(x=>x.id===pm.id); if(!ex) db.matches.push(pm); else if(pm.score && !ex.score){ ex.score=pm.score; ex.comp=pm.comp; } }); // uitslagen ook aanvullen in een al opgeslagen lijst
-db.matches.forEach(m=>{ m.venue='danie'; if(m.opp==='UCT Ikeys (example)') m.opp='Opponent'; }); // Maties: alleen Danie Craven; voorbeeldwedstrijd zonder tegenstander (Jurre 8 dec)
+db.matches.forEach(m=>{ if(!MS_VENUES.includes(m.venue)) m.venue='danie'; if(m.opp==='UCT Ikeys (example)') m.opp='Opponent'; }); // Maties: alleen Danie Craven en Coetzenburg; voorbeeldwedstrijd zonder tegenstander (Jurre 8 dec)
 db.venueRot = db.venueRot || {};
 if(db.rotFix!==2){ delete db.venueRot.dhl; delete db.venueRot.athlone; db.rotFix=2; } // DHL en Athlone staan nu goed gedraaid volgens de luchtfoto
 db.model3d = db.model3d || {};
@@ -1497,15 +1503,15 @@ const DC_PLAN={"config":{"center":[-33.94,18.87361],"rotation":0},"event":{"matc
     ['items','routes','zones'].forEach(c=>(p[c]||[]).forEach(o=>{ const f=FX[o.id], r=ref[o.id]; if(!f||!r) return; for(const key in f) if(typeof o[key]==='string' && H(o[key])===f[key]) o[key]=r[key]; }));
   }
   db.enFix=1; }
-window.__SFC_GET3D = id => (db.model3d[curVenue().id]||{})[id];
-window.__SFC_SAVE3D = (id,o)=>{ const v=curVenue().id; db.model3d[v]=db.model3d[v]||{}; if(o) db.model3d[v][id]=o; else delete db.model3d[v][id]; save(); };
+window.__SFC_GET3D = id => (db.model3d[worldId(curVenue())]||{})[id];
+window.__SFC_SAVE3D = (id,o)=>{ const v=worldId(curVenue()); db.model3d[v]=db.model3d[v]||{}; if(o) db.model3d[v][id]=o; else delete db.model3d[v][id]; save(); };
 let currentId='base', shownVenue='danie';
 const planKey = m => m.id + (m.venue && m.venue!=='danie' ? '@'+m.venue : '');
 function curVenue(){ const m=db.matches.find(x=>x.id===currentId); return STADIUMS[(m&&m.venue)||'danie'] || STADIUMS.danie; }
 function currentKey(){ const m=db.matches.find(x=>x.id===currentId); return m ? planKey(m) : 'base'; }
 const venueOf = m => STADIUMS[m.venue||'danie'] || STADIUMS.danie;
-window.__SFC_VENUE = ()=>{ const v=curVenue(); return {...v, rot: db.venueRot[v.id]!=null ? db.venueRot[v.id] : v.rot}; };
-window.__SFC_SETROT = r=>{ db.venueRot[curVenue().id]=r; save(); };
+window.__SFC_VENUE = ()=>{ const v=curVenue(); return {...v, rot: db.venueRot[worldId(v)]!=null ? db.venueRot[worldId(v)] : v.rot}; };
+window.__SFC_SETROT = r=>{ db.venueRot[worldId(curVenue())]=r; save(); };
 function getPlan(id){ if(!db.plans[id]) db.plans[id]=sampleData(); const p=db.plans[id]; p.event=p.event||{match:'',date:'',time:'',visitors:''}; p.items=p.items||[]; p.routes=p.routes||[]; p.zones=p.zones||[]; return p; }
 let state = getPlan('base');
 function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(db)); }catch(e){} if(window.__sfcSyncQueue) window.__sfcSyncQueue(); }
@@ -1700,7 +1706,7 @@ function trackEN(rad,n=24){ const T=DC_TRACK, a=T.brg*Math.PI/180, out=[]; // pu
   return out; }
 function trackLL(rad){ const c=DC_TRACK.c, k=111320*Math.cos(c[0]*Math.PI/180); return trackEN(rad).map(([e,n])=>[c[0]+n/111320,c[1]+e/k]); }
 function drawBase(){
-  baseLayer.clearLayers(); const on=curVenue().id==='danie'; map.getContainer().style.background= on ? '#c9d3ad' : '';
+  baseLayer.clearLayers(); const on=isDCWorld(curVenue()); map.getContainer().style.background= on ? '#c9d3ad' : '';
   if(!on) return; const o={pane:'base',interactive:false,stroke:true};
   const add=(arr,st)=>arr.forEach(pts=>L.polygon(pts,{...o,...st}).addTo(baseLayer));
   add(BASE_GEO.sand,{color:'#c8b48c',weight:1,fillColor:'#dccaa2',fillOpacity:1});
@@ -1777,7 +1783,7 @@ const DHL_SAFETY=[['aid',0,-116.4,'Medical office, Level 02 north core (next to 
   ['acc',-50,0,'Athlete access (players\' tunnel) on the west side. Official Level 00 and 02 floor plans.']].map(([t,x,z,n])=>({t,x,z,n}));
 function dhlLL(x,z){ const V=STADIUMS.dhl, t=-(V.rot||0)*Math.PI/180, c=V.center, kk=111320*Math.cos(c[0]*Math.PI/180), X=x*Math.cos(t)+z*Math.sin(t), Z=-x*Math.sin(t)+z*Math.cos(t); return [c[0]-Z/111320, c[1]+X/kk]; }
 const safetyLayer=L.layerGroup();
-function drawSafety(){ safetyLayer.clearLayers(); const vid=curVenue().id; if(vid!=='danie'&&vid!=='dhl') return;
+function drawSafety(){ safetyLayer.clearLayers(); const vid=worldId(curVenue()); if(vid!=='danie'&&vid!=='dhl') return;
   const ic=(t)=>{ const T=SAFETY_TYPES[t], big=t==='ap'||t==='exit'; return L.divIcon({className:'',iconSize:[0,0],html:`<div class="sfIcon ${big?'big':''}" style="background:${T.color}">${T.g}</div>`}); };
   if(vid==='dhl'){ for(const s of DHL_SAFETY) L.marker(dhlLL(s.x,s.z),{icon:ic(s.t),pane:'safety'}).bindTooltip(`<b>${SAFETY_TYPES[s.t].label}</b><br>${esc(s.n)}`,{direction:'top'}).addTo(safetyLayer); if(visible.safety!==false && !map.hasLayer(safetyLayer)) safetyLayer.addTo(map); return; }
   for(const s of DC_SAFETY){ L.marker(dcLL(s.x,s.z),{icon:ic(s.t),pane:'safety'}).bindTooltip(`<b>${SAFETY_TYPES[s.t].label}</b><br>${esc(s.n)}`,{direction:'top'}).addTo(safetyLayer); }
@@ -2092,7 +2098,7 @@ function renderLayers(){
     h+=`<label class="layer"><input type="checkbox" data-k="r_${k}" ${visible['r_'+k]?'checked':''}><span class="lineswatch ${t.dash?'dash':''}" style="border-color:${t.color}"></span>${t.label}<span class="n">${n}</span></label>`;
   }
   h+=`<label class="layer"><input type="checkbox" data-k="zones" ${visible.zones?'checked':''}><span class="zoneswatch"></span>Zones<span class="n">${state.zones.length}</span></label>`;
-  if(curVenue().id==='danie' && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#d32f2f">H</span>Fire safety, first aid &amp; exits<span class="n">${DC_SAFETY.length+DC_ASSEMBLY.length}</span></label>`;
+  if(isDCWorld(curVenue()) && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#d32f2f">H</span>Fire safety, first aid &amp; exits<span class="n">${DC_SAFETY.length+DC_ASSEMBLY.length}</span></label>`;
   if(curVenue().id==='dhl' && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#1e8a4c">+</span>First aid &amp; field access (floor plans)<span class="n">${DHL_SAFETY.length}</span></label>`;
   $('#layers').innerHTML=h;
   $('#layers').querySelectorAll('input').forEach(i=>i.onchange=()=>{ visible[i.dataset.k]=i.checked; if(i.dataset.k==='outline') drawPitch(); if(i.dataset.k==='r_walking') flowRebuild(); applyVisibility(); refresh3D(); });
@@ -2139,7 +2145,7 @@ function renderEvent(){
   updatePill();
 }
 function updatePill(){
-  const e=state.event; const V=curVenue(); $('#venuePill').innerHTML='<span class="vl">'+esc(V.name)+'</span><span class="vs2">'+esc(V.name.replace(/ Stadium$/,''))+'</span>';
+  const e=state.event; const V=curVenue(); $('#venuePill').innerHTML='<span class="vl">'+esc(V.name)+'</span><span class="vs2">'+esc(V.name.replace(/ Stadium$/,''))+'</span><span class="car">▼</span>';
   if(!e.match && !e.date){ $('#matchPill').innerHTML='Match: <b>not set yet</b>'; return; }
   const d = e.date ? new Date(e.date+'T00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}) : '';
   $('#matchPill').innerHTML = `<span class="ml"><b>${esc(e.match||'Match')}</b> ${esc(d)} ${e.time?'· kick-off '+esc(e.time):''}</span><span class="ms"><b>${esc((e.match||'Match').replace(/^Maties\s*[–-]\s*/,'vs '))}</b> ${esc(d.replace(/^\w+ /,''))}${e.time?' · '+esc(e.time):''}</span><span class="car">▼</span>`;
@@ -2549,7 +2555,7 @@ document.addEventListener('click',e=>{ if(!e.target.closest('#mdd')) $('#mdd').c
 
 function renderVenueDropdown(){
   const m=matchById(currentId); const dd=$('#vdd'); const cur=curVenue().id;
-  dd.innerHTML = (m?'':'<div class="vh">Choose a match first to change the stadium.</div>') + Object.values(STADIUMS).map(v=>`<div class="vi ${v.id===cur?'cur':''}" data-v="${v.id}"><div class="ic">${v.name.split(' ').map(w=>w[0]).join('').slice(0,2)}</div><div><b>${esc(v.name)}</b><span>${esc(v.city)} · ${fmt(v.capacity)} seats</span></div>${v.id===cur?'<span class="ck">✓</span>':''}</div>`).join('')
+  dd.innerHTML = (m?'':'<div class="vh">Choose a match first to change the stadium.</div>') + Object.values(STADIUMS).filter(v=>MS_VENUES.includes(v.id)).map(v=>`<div class="vi ${v.id===cur?'cur':''}" data-v="${v.id}"><div class="ic">${v.name.split(' ').map(w=>w[0]).join('').slice(0,2)}</div><div><b>${esc(v.name)}</b><span>${esc(v.city)} · ${fmt(v.capacity)} seats</span></div>${v.id===cur?'<span class="ck">✓</span>':''}</div>`).join('')
     + '<div class="vh">Each stadium has its own set-up for this match.</div>';
   const r=$('#venuePill').getBoundingClientRect(); dd.style.left=Math.max(8,Math.min(r.left, innerWidth-310))+'px'; dd.style.top=isMob()?(r.bottom+6)+'px':'';
   dd.querySelectorAll('.vi').forEach(el=>el.onclick=()=>{
@@ -2557,8 +2563,7 @@ function renderVenueDropdown(){
     m.venue=el.dataset.v; save(); openPlan(currentId,true); toast('Stadium changed to '+STADIUMS[m.venue].name);
   });
 }
-$('#venuePill').onclick=e=>{ e.stopPropagation(); return; // Maties: alleen Danie Craven, dus geen stadionkeuze (Jurre 8 dec)
-  if(document.body.classList.contains('ro')) return; // steward-link/kijker: stadion ligt vast (Jurre 7 dec)
+$('#venuePill').onclick=e=>{ e.stopPropagation(); if(document.body.classList.contains('ro')) return; // steward-link/kijker: stadion ligt vast (Jurre 7 dec)
   $('#mdd').classList.remove('show'); const dd=$('#vdd'); if(dd.classList.toggle('show')) renderVenueDropdown(); };
 document.addEventListener('click',e=>{ if(!e.target.closest('#vdd')) $('#vdd').classList.remove('show'); });
 
@@ -5496,7 +5501,7 @@ function buildStadium(){
   stadium=new THREE.Group(); scene.add(stadium);
   if(scenery) scene.remove(scenery); scenery=new THREE.Group(); scene.add(scenery);
   DHL_HZ=null; if(groundPlane) groundPlane.position.y=(V.id==='dhl')?-0.3:0;
-  const detailed = V.id==='danie';
+  const detailed = isDCWorld(V);
   if(!detailed && V.id!=='dhl' && V.id!=='athlone'){ // bergen op de achtergrond
   const mtM=new THREE.MeshStandardMaterial({color:0x7d8a7a,roughness:1,flatShading:true});
   [[-700,-500,260,320],[-300,-800,220,380],[400,-750,300,300],[800,-200,200,260],[650,500,180,220]].forEach(([x,z,h,r])=>{const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,7),mtM); m.position.set(x,h/2-5,z); scenery.add(m);});
@@ -5556,7 +5561,7 @@ function buildStadium(){
 
 // kaartpositie -> 3D: voor Danie Craven via een ijking op vaste punten (stadion, tribune, parkeerterrein, zwembad, rotonde), daarna mee met de draaiing van het model
 /* echte noordrichting in de 3D-wereld (uit de kaartkoppeling, per stadion) */
-function northDir(){ const V=window.__SFC_VENUE(); const c = V.id==='danie' ? [-33.94,18.87361] : curState.config.center;
+function northDir(){ const V=window.__SFC_VENUE(); const c = isDCWorld(V) ? [-33.94,18.87361] : curState.config.center;
   const a=llToWorld(c), b=llToWorld([c[0]+0.002,c[1]]); const d=new THREE.Vector3(b.x-a.x,0,b.z-a.z); return d.lengthSq()?d.normalize():new THREE.Vector3(0,0,-1); }
 let naArrow=null;
 function placeNorth(R,y){ const d=northDir();
@@ -5568,7 +5573,7 @@ function placeNorth(R,y){ const d=northDir();
 window.__SFC_NORTH=()=>{ const d=northDir(); return [d.x,d.z]; };
 /* 3D -> kaart (omgekeerde van llToWorld) */
 function worldToLL(v){ const V=window.__SFC_VENUE();
-  if(V.id!=='danie'){ const c=curState.config.center; const k=111320*Math.cos(c[0]*Math.PI/180); return [+(c[0]-v.z/111320).toFixed(7), +(c[1]+v.x/k).toFixed(7)]; }
+  if(!isDCWorld(V)){ const c=curState.config.center; const k=111320*Math.cos(c[0]*Math.PI/180); return [+(c[0]-v.z/111320).toFixed(7), +(c[1]+v.x/k).toFixed(7)]; }
   const t=stadium?stadium.rotation.y:0, x=v.x*Math.cos(t)-v.z*Math.sin(t), z=v.x*Math.sin(t)+v.z*Math.cos(t); const ll=dcLL(x,z); return [+ll[0].toFixed(7), +ll[1].toFixed(7)]; }
 window.__SFC_W2L=(x,z)=>worldToLL(new THREE.Vector3(x,0,z)); window.__SFC_L2W=ll=>{ const p=llToWorld(ll); return [p.x,p.z]; };
 /* waar je in 3D klikt: eerste zichtbare oppervlak (geen markers, routes, stroom of labels) */
@@ -5577,7 +5582,7 @@ function groundHit(ray){ const skip=new Set([markerGroup,routeGroup,flowMesh,naA
   for(const h of hits){ let o=h.object, bad=!o.visible||o.isSprite||o.isLine||o.isPoints; while(o&&!bad){ if(skip.has(o)||o.visible===false) bad=true; o=o.parent; } if(!bad) return h.point; }
   const p=new THREE.Vector3(); return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p) ? p : null; }
 function llToWorld(ll){ const V=window.__SFC_VENUE();
-  if(V.id!=='danie'){ const c=curState.config.center; const k=111320*Math.cos(c[0]*Math.PI/180); return new THREE.Vector3((ll[1]-c[1])*k, 0, -(ll[0]-c[0])*111320); }
+  if(!isDCWorld(V)){ const c=curState.config.center; const k=111320*Math.cos(c[0]*Math.PI/180); return new THREE.Vector3((ll[1]-c[1])*k, 0, -(ll[0]-c[0])*111320); }
   const c=[-33.94,18.87361], k=111320*Math.cos(c[0]*Math.PI/180); const [x,z]=LL3D((ll[1]-c[1])*k,(ll[0]-c[0])*111320);
   const t=stadium?stadium.rotation.y:0; return new THREE.Vector3(x*Math.cos(t)+z*Math.sin(t), 0, -x*Math.sin(t)+z*Math.cos(t)); }
 
@@ -5817,16 +5822,18 @@ function toWorld(x,y,z){ return stadium.localToWorld(new THREE.Vector3(x,y,z)); 
 function goView(v,help){
   walk = v==='walk'; controls.enabled=!walk; { const w=document.getElementById('spdWrap'); if(w) w.style.display=walk?'flex':'none'; } if(stadium) stadium.traverse(o=>{ if(o.userData.secLbl) o.visible=!walk; }); for(const k in keys) keys[k]=false; if(!walk){ camera.up.set(0,1,0); camera.rotation.order='XYZ'; }
   const set=(p,t)=>{ camera.position.copy(p); controls.target.copy(t); controls.update(); };
-  if(v==='overview'){ const id=window.__SFC_VENUE().id; if(id==='dhl') set(toWorld(250,240,320),toWorld(0,0,0)); else if(id==='athlone') set(toWorld(190,170,230),toWorld(0,0,0)); else set(toWorld(130,120,150),toWorld(0,0,0)); }
-  const VV=window.__SFC_VENUE(); const sx=VV.id==='danie'?44:VV.model.sx, sz=VV.id==='danie'?72:VV.model.sz;
+  const CZ=window.__SFC_VENUE().id==='coetzenburg' ? llToWorld(window.__SFC_VENUE().center) : null; // Coetzenburg: camera richt op de atletiekbaan
+  if(v==='overview' && CZ){ set(CZ.clone().add(new THREE.Vector3(95,95,115)),CZ); }
+  else if(v==='overview'){ const id=window.__SFC_VENUE().id; if(id==='dhl') set(toWorld(250,240,320),toWorld(0,0,0)); else if(id==='athlone') set(toWorld(190,170,230),toWorld(0,0,0)); else set(toWorld(130,120,150),toWorld(0,0,0)); }
+  const VV=window.__SFC_VENUE(); const sx=isDCWorld(VV)?44:VV.model.sx, sz=isDCWorld(VV)?72:VV.model.sz;
   // Centre spot: camera hangt boven de middenstip en draait op die plek om zich heen (rondkijken), niet eromheen
   const hang=v==='center'; controls.enableZoom=!hang; controls.enablePan=!hang; controls.minDistance=hang?0.01:5; controls.maxPolarAngle=hang?Math.PI-0.05:Math.PI/2-0.03; controls.rotateSpeed=hang?-0.45:1;
   camera.fov=55; camera.updateProjectionMatrix();
-  if(hang){ const c=toWorld(0,18,0), f=toWorld(-1,18-0.38,0).sub(c).normalize(); camera.position.copy(c); controls.target.copy(c).addScaledVector(f,0.05); controls.update(); }
+  if(hang){ const c=CZ?CZ.clone().add(new THREE.Vector3(0,18,0)):toWorld(0,18,0), f=CZ?new THREE.Vector3(-1,-0.38,0).normalize():toWorld(-1,18-0.38,0).sub(c).normalize(); camera.position.copy(c); controls.target.copy(c).addScaledVector(f,0.05); controls.update(); }
   if(walk){
     const dc=window.__SFC_VENUE().id==='danie'; // Danie Craven: op het veld voor de spelerstunnel, kijkend naar de tunnel (Jurre 1 dec)
-    const start=dc?toWorld(-33,1.7,0):toWorld(-30,1.7,-20); camera.position.copy(start); feetY=groundAt(start.x,start.z,30); camera.position.y=feetY+EYE;
-    const dir=new THREE.Vector3().subVectors(dc?toWorld(-44,1.7,0):toWorld(0,1.7,0),start); yaw=Math.atan2(-dir.x,-dir.z); pitchA=0;
+    const start=CZ?CZ.clone().add(new THREE.Vector3(-40,1.7,0)):dc?toWorld(-33,1.7,0):toWorld(-30,1.7,-20); camera.position.copy(start); feetY=groundAt(start.x,start.z,30); camera.position.y=feetY+EYE;
+    const dir=new THREE.Vector3().subVectors(CZ?CZ.clone().setY(1.7):dc?toWorld(-44,1.7,0):toWorld(0,1.7,0),start); yaw=Math.atan2(-dir.x,-dir.z); pitchA=0;
   }
   help.innerHTML = TOUCH3 ? (walk
     ? '<b>Walk around:</b> use the round stick bottom-left to walk · drag anywhere else to look around · tap a sphere for details'

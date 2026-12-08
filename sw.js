@@ -16,7 +16,7 @@ self.addEventListener('install', e => {
     const c = await caches.open(PAGE);
     try { await c.add(new Request(HOME, { cache: 'reload' })); } catch (err) {}
     const l = await caches.open(LIB);
-    await Promise.all(LIBS.concat(['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']).map(u => l.add(u).catch(() => {})));
+    await Promise.all(LIBS.concat(['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png']).map(u => l.add(u).catch(() => {})));
     await self.skipWaiting();
   })());
 });

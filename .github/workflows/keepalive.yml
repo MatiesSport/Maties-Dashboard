@@ -28,7 +28,7 @@ env:
   # Public "publishable" key: the same one that is in index.html. It can only
   # do what the database rules allow for someone who is not logged in.
   SUPABASE_KEY: sb_publishable_Kc5rJJSm5KQWNsVWMYsf_g_DyyEnpMN
-  SITE_URL: https://maties-sport-security.github.io/Maties-Dashboard/
+  SITE_URL: https://matiessport.github.io/Maties-Dashboard/
 
 jobs:
   keepalive:

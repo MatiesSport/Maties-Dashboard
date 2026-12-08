@@ -1,7 +1,7 @@
 # Dashboard zelf live zetten (Mac)
 
 Met één commando versleutel je het dashboard, zet je het op GitHub (main en site)
-en wacht je tot https://maties-sport-security.github.io/Maties-Dashboard/ de nieuwe versie toont.
+en wacht je tot https://matiessport.github.io/Maties-Dashboard/ de nieuwe versie toont.
 
 Alleen de **versleutelde** `index.html` gaat ooit naar GitHub. De onversleutelde
 bron (`dashboard-bron.html`) blijft op je Mac (staat in `.gitignore`), en het
@@ -34,7 +34,7 @@ Open **Terminal** (Cmd+Spatie, typ "Terminal") en plak deze regels één voor é
 4. De repo op je Mac zetten (komt in je thuismap, map `Maties-Dashboard`):
 
    ```
-   cd ~ && git clone https://github.com/maties-sport-security/Maties-Dashboard.git
+   cd ~ && git clone https://github.com/MatiesSport/Maties-Dashboard.git
    ```
 
 5. Handig: een kort commando `maties` maken:

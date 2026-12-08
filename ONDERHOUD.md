@@ -1,6 +1,6 @@
 # Onderhoud en noodgevallen – Maties Sport Security Dashboard
 
-Live site: https://maties-sport-security.github.io/Maties-Dashboard/
+Live site: https://matiessport.github.io/Maties-Dashboard/
 Code: deze repository (`index.html` is het hele dashboard; GitHub Pages toont branch `site`, houd `main` en `site` gelijk).
 Gegevens en accounts: Supabase, organisatie "Maties Sport Security", project `maties-dashboard` (gratis abonnement).
 Database-opbouw: `supabase/schema.sql` (alleen nodig om een nieuw, leeg project op te zetten).

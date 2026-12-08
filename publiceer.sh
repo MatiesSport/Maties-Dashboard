@@ -10,7 +10,7 @@
 #   2. versleutelt die met StatiCrypt tot index.html (zelfde salt, dus
 #      "Remember me" blijft werken voor wie al ingelogd is)
 #   3. commit index.html en pusht naar zowel main als site
-#   4. wacht tot https://maties-sport-security.github.io/Maties-Dashboard/ de nieuwe versie toont
+#   4. wacht tot https://matiessport.github.io/Maties-Dashboard/ de nieuwe versie toont
 #
 # Het wachtwoord staat alleen in de macOS-sleutelhanger (Keychain), nooit in de repo.
 
@@ -18,7 +18,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 BRON="${MS_BRON:-dashboard-bron.html}"
-SITE_URL="${MS_SITE_URL:-https://maties-sport-security.github.io/Maties-Dashboard/}"
+SITE_URL="${MS_SITE_URL:-https://matiessport.github.io/Maties-Dashboard/}"
 SALT="0dbcb0947501cbd9ea2e599769ece45d"
 STATICRYPT="staticrypt@3.5.4"
 KC_SERVICE="maties-dashboard-staticrypt"
@@ -105,5 +105,5 @@ while [ "$i" -lt "$WACHT_MAX" ]; do
 done
 echo
 rood "Na 10 minuten toont de site nog de oude versie. De push is wel gelukt."
-rood "Kijk op https://github.com/maties-sport-security/Maties-Dashboard/actions of draai het script later nog eens."
+rood "Kijk op https://github.com/MatiesSport/Maties-Dashboard/actions of draai het script later nog eens."
 exit 2

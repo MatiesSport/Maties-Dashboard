@@ -4696,17 +4696,21 @@ function addDCTrack(group){
     const brickT=canvasTex(128,64,g=>{ g.fillStyle='#c9bfae'; g.fillRect(0,0,128,64); for(let y=0;y<64;y+=8) for(let x=-((y/8)%2)*8;x<128;x+=16){ g.fillStyle=['#9a4b35','#a85640','#8e4430','#b0603f'][((x+y*3)>>>3)%4]; g.fillRect(x+1,y+1,14,6); } });
     brickT.wrapS=brickT.wrapT=THREE.RepeatWrapping; const brickM=new THREE.MeshStandardMaterial({map:brickT,roughness:.95}), greenM=new THREE.MeshStandardMaterial({color:0x8fb08a,roughness:.7}), gravelM=new THREE.MeshStandardMaterial({color:0xcdc3ae,roughness:1});
     const cyl=(u,v,r,h,y0,m,seg=20)=>{ const c=L(u,v), o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),m); o.position.set(c[0],y0+h/2,c[1]); o.castShadow=true; G.add(o); return o; };
-    const GC=-42, GH=2.4, WN=8.5; // midden van de inrijpoort, halve breedte, lengte van elke vleugel
-    { const a=GC+GH+WN, b=GC-GH-WN; const P1=[...WL.filter(p=>p[1]>a),[wu(a),a]], P2=[[wu(b),b],...WL.filter(p=>p[1]<b)];
-      for(const P of [P1,P2]) for(let i=0;i<P.length-1;i++) wall(P[i][0],P[i][1],P[i+1][0],P[i+1][1]); }
-    for(const sg of [1,-1]){ const pt=t=>{ const v=GC+sg*(GH+WN*t); return [wu(v)-1.2-3.2*Math.sin(Math.PI*t*0.9), v]; }; // vleugel buigt het plein in
-      const N=5; for(let i=0;i<=N;i++){ const [u,v]=pt(i/N), c=L(u,v); vBox(G,c[0],1.45,c[1],0.85,2.9,0.85,brickM); }
+    // Hoofdingang op de ware plek (Google-satelliet, coördinaten per rechtsklik gemeten, 8 dec; omgerekend met LL3D net als Suidwal St en de rotonde):
+    // recht ten zuiden van de rotonde, kiosk links (-33.939093, 18.868811), kiosk rechts (-33.939025, 18.869129), poort ertussen iets het plein in.
+    const Gi=G.matrix.clone().invert(), toUV=(x,z)=>{ const p=new THREE.Vector3(x,0,z).applyMatrix4(Gi); return [p.z/S, p.x/(S*sv)]; };
+    const KL=toUV(-305.9,-191.4), KR=toUV(-284.2,-192.9), GT=toUV(-295.3,-188.4), DK=toUV(-286.8,-183.2), WH=toUV(-278.9,-183.6), GH=2.4;
+    { const P=[...WL.filter(p=>p[1]>KR[1]+2.4), [KR[0]+0.4,KR[1]+2.4]]; for(let i=0;i<P.length-1;i++) wall(P[i][0],P[i][1],P[i+1][0],P[i+1][1]); } // muur langs Suidwal tot aan de rechterkiosk
+    const cd=[KR[0]-KL[0],KR[1]-KL[1]], cl=Math.hypot(...cd), cu=[cd[0]/cl,cd[1]/cl]; let nr=[-cu[1],cu[0]]; if(nr[0]>0) nr=[-nr[0],-nr[1]]; // koorde en normaal richting plein
+    const inL=[GT[0]-cu[0]*GH,GT[1]-cu[1]*GH], inR=[GT[0]+cu[0]*GH,GT[1]+cu[1]*GH];
+    for(const [A,B] of [[inL,KL],[inR,KR]]){ const pt=t=>[A[0]+(B[0]-A[0])*t+nr[0]*1.3*Math.sin(Math.PI*t), A[1]+(B[1]-A[1])*t+nr[1]*1.3*Math.sin(Math.PI*t)];
+      const N=5; for(let i=0;i<N;i++){ const [u,v]=pt(i/N), c=L(u,v); vBox(G,c[0],1.45,c[1],0.85,2.9,0.85,brickM); }
       for(let i=0;i<N;i++){ const [u0,v0]=pt(i/N), [u1,v1]=pt((i+1)/N), a=L(u0,v0), b=L(u1,v1), d=Math.hypot(b[0]-a[0],b[1]-a[1]), ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
         const sl=new THREE.Mesh(new THREE.BoxGeometry(d+0.9,0.3,3.4),greenM); sl.position.set((a[0]+b[0])/2,3.05,(a[1]+b[1])/2); sl.rotation.y=ry; sl.castShadow=true; G.add(sl);
-        const m=[(a[0]+b[0])/2,(a[1]+b[1])/2]; vBox(G,m[0],0.5,m[1],0.12,1,0.12,M.galv); for(let k=0;k<3;k++){ const ar=vBox(G,m[0],0.9,m[1],0.06,0.06,0.9,M.galv); ar.rotation.y=k*Math.PI*2/3; } } // draaihek
-      { const [u,v]=pt(1); cyl(u,v,2.3,3.1,0,brickM); cyl(u,v,1.6,1.0,3.1,greenM); cyl(u,v,1.62,0.35,3.45,M.dark); cyl(u,v,1.9,0.15,4.1,greenM); } // ronde kiosk met raampjes
+        const m=[(a[0]+b[0])/2,(a[1]+b[1])/2]; vBox(G,m[0],0.5,m[1],0.12,1,0.12,M.galv); for(let k=0;k<3;k++){ const ar=vBox(G,m[0],0.9,m[1],0.06,0.06,0.9,M.galv); ar.rotation.y=k*Math.PI*2/3; } } // draaihek tussen elk paar pijlers
+      { const [u,v]=pt(1); cyl(u,v,2.4,3.1,0,brickM); cyl(u,v,1.6,1.0,3.1,greenM); cyl(u,v,1.62,0.35,3.45,M.dark); cyl(u,v,1.9,0.15,4.1,greenM); } // ronde kiosk met raampjes
       { const [u,v]=pt(0); let y=3.2; for(const [w,h] of [[1.3,0.9],[1.0,0.8],[0.7,0.7]]){ const c=L(u,v); vBox(G,c[0],y+h/2,c[1],w,h,w,greenM); y+=h; } const c=L(u,v); vBox(G,c[0],y+3,c[1],0.12,6,0.12,M.dark); } } // torentje + vlaggenmast
-    { const a=L(wu(GC+GH)-1.2,GC+GH), b=L(wu(GC-GH)-1.2,GC-GH), d=Math.hypot(b[0]-a[0],b[1]-a[1]), ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
+    { const a=L(...inL), b=L(...inR), d=Math.hypot(b[0]-a[0],b[1]-a[1]), ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
       for(const [p,sg] of [[a,1],[b,-1]]){ const leaf=new THREE.Mesh(new THREE.PlaneGeometry(d/2-0.1,2.0),meshM); leaf.geometry.translate(sg*(d/4),1.05,0); leaf.position.set(p[0],0,p[1]); leaf.rotation.y=ry; G.add(leaf); }
       const l=labelSprite('Main entrance (Suidwal St)','#6e0c2c','#ffffff',1.1); l.material.depthTest=true; l.position.set((a[0]+b[0])/2,8,(a[1]+b[1])/2); G.add(l); }
     // baanhek: groene betonplint, draadhek en een rol prikkeldraad; van de noordkant van de tribune langs de sprintverlenging en om de noordbocht naar de oostkant
@@ -4727,18 +4731,20 @@ function addDCTrack(group){
       const im=new THREE.InstancedMesh(new THREE.TorusGeometry(0.32,0.012,4,14),M.galv,razor.length), o=new THREE.Object3D(); razor.forEach(([x,z,ry],i)=>{ o.position.set(x,2.75,z); o.rotation.set(0,ry+Math.PI/2,0); o.updateMatrix(); im.setMatrixAt(i,o.matrix); }); G.add(im);
       const a=L(SU1+5.5,-TF), b=L(SU1+9.5,-TF); vBox(G,a[0],1.2,a[1],0.14,2.4,0.14,postM); vBox(G,b[0],1.2,b[1],0.14,2.4,0.14,postM); // open poort naar de tribune
       const l=labelSprite('Stand gate','#6e0c2c','#ffffff',0.9); l.material.depthTest=true; l.position.set((a[0]+b[0])/2,4.5,(a[1]+b[1])/2); G.add(l); }
-    // grindplein tussen tribune, poortgebouw en baanhek; grindweg langs de achterkant van de tribune
-    { const ue=wu(GC)-1; flatUV((SU1+ue)/2,(WB-TF)/2-0.4,ue-SU1,-TF-WB+0.8,gravelM,0.065); const ux=XU+2; flatUV((ux+ue)/2,(-TF+(-28.8))/2,ue-ux,-28.8+TF,gravelM,0.066);
-      flatUV((SU0+SU1)/2,VB-3.5,SU1-SU0+6,5,gravelM,0.064); }
+    // grindplein: trechter van de hoofdingang naar de noordkant van de tribune en het baanhek (satelliet); grindweg langs de achterkant van de tribune
+    { const P=[KL,KR,[DK[0]-1,DK[1]-3.5],[DK[0]-4,DK[1]-3.5],[XU+2,-TF],[SU1+0.5,-TF],[SU1,VB-6.5]].map(p=>L(p[0],p[1])); const sh=new THREE.Shape(P.map(([x,z])=>new THREE.Vector2(x,-z)));
+      const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),gravelM); m.rotation.x=-Math.PI/2; m.position.y=0.065; m.receiveShadow=true; G.add(m);
+      flatUV((SU0+SU1)/2,VB-3.5,SU1-SU0+6,5,gravelM,0.064);
+      meshFence([KL,[SU1,VB-6.5]],2.0); } // westkant van het plein (langs de tennisbanen)
     // reclamebord MATIES achter het baanhek, gericht naar het plein
     { const c=L(XU-4,-(TF-1.5)), bd=new THREE.Mesh(new THREE.PlaneGeometry(7,1.6),new THREE.MeshStandardMaterial({map:textTex('MATIES',512,118,'#ffffff','#6e0c2c','800 84px "Barlow Condensed", Inter, sans-serif'),}));
       bd.position.set(c[0],3.2,c[1]); bd.rotation.y=-faceTrack; G.add(bd); const bk=L(XU-4,-(TF-1.5)+0.06); vBox(G,bk[0],3.2,bk[1],0.05,1.7,7.1,M.concD).rotation.y=bd.rotation.y+Math.PI/2; for(const dv of [-2.8,2.8]){ const q=L(XU-4+dv,-(TF-1.5)); vBox(G,q[0],1.6,q[1],0.1,3.2,0.1,M.galv); } }
-    // bakstenen gebouw (toiletten/opslag, groen afgezet) aan de oostkant van het plein, met een draadhek + poort naar het noordelijke grasveld
-    { const v0=-28, v1=-16, u1=wu(-22)-1.5, u0=u1-5.5; const c=L((u0+u1)/2,(v0+v1)/2), bx=new THREE.Mesh(new THREE.BoxGeometry(Math.abs((v1-v0)*S),3,Math.abs((u1-u0)*S)),brickM.clone());
-      bx.material.map=brickT.clone(); bx.material.map.needsUpdate=true; bx.material.map.repeat.set(4,1.2); bx.position.set(c[0],1.5,c[1]); bx.castShadow=true; G.add(bx); box((u0+u1)/2,3.15,(v0+v1)/2,u1-u0+0.6,0.3,v1-v0+0.6,greenM);
-      meshFence([[u0,-28.8],[(u0+XU+2)/2+2,-28.8]],2.0); meshFence([[(u0+XU+2)/2-2,-28.8],[XU+2.2,-28.8]],2.0); }
-    // klein wit materiaalhok ten noorden van de bocht (satelliet)
-    { const v=-6, u=Math.min(wu(v)-4, HS+RO+6+3); box(u,1.4,v,5,2.8,8,M.white); box(u,2.9,v,5.4,0.2,8.4,M.concD); }
+    // bakstenen gebouw met groene rand naast de rechterkiosk, en het witte gebouw ernaast (satelliet + Street View); draadhek met poort van het gebouw naar het baanhek
+    { const c=L(...DK), bx=new THREE.Mesh(new THREE.BoxGeometry(6*S,3,6*S),brickM.clone()); bx.material.map=brickT.clone(); bx.material.map.needsUpdate=true; bx.material.map.repeat.set(2,1.2); bx.position.set(c[0],1.5,c[1]); bx.castShadow=true; G.add(bx);
+      box(DK[0],3.15,DK[1],6.6,0.3,6.6,greenM);
+      box(WH[0],1.4,WH[1],5,2.8,7,M.white); box(WH[0],2.9,WH[1],5.4,0.2,7.4,M.concD);
+      const s0=[DK[0]-3.2,DK[1]-3.2], s1=[XU+2.2,-TF], mid=[(s0[0]+s1[0])/2,(s0[1]+s1[1])/2], dd=[s1[0]-s0[0],s1[1]-s0[1]], dl=Math.hypot(...dd);
+      meshFence([s0,[mid[0]-dd[0]/dl*1.8,mid[1]-dd[1]/dl*1.8]],2.0); meshFence([[mid[0]+dd[0]/dl*1.8,mid[1]+dd[1]/dl*1.8],s1],2.0); }
     // zuidbocht: drie betonnen zittreden met groene leuning langs de baan (alleen waar tussen baan en hek ruimte is)
     { const stepM=new THREE.MeshStandardMaterial({color:0xbdb6aa,roughness:.95,side:THREE.DoubleSide}), railM=new THREE.MeshStandardMaterial({color:0x2f6b45,metalness:.4,roughness:.5});
       const ok=p=>p.r>=RO+3.9 && (p.u<SU0-3.5 || p.v>-RO*0.2), pos=[],idx=[]; let n=0;

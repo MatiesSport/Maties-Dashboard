@@ -24,10 +24,10 @@ permissions:
 concurrency: keepalive
 
 env:
-  SUPABASE_URL: __MS_SUPABASE_URL__
+  SUPABASE_URL: https://xgurxmzxikqnsaybzglq.supabase.co
   # Public "publishable" key: the same one that is in index.html. It can only
   # do what the database rules allow for someone who is not logged in.
-  SUPABASE_KEY: __MS_SUPABASE_KEY__
+  SUPABASE_KEY: sb_publishable_Kc5rJJSm5KQWNsVWMYsf_g_DyyEnpMN
   SITE_URL: https://maties-sport-security.github.io/Maties-Dashboard/
 
 jobs:
@@ -53,7 +53,7 @@ jobs:
       - name: Live site responds
         run: |
           curl -sf --retry 3 --retry-delay 20 --max-time 60 -o page.html "$SITE_URL"
-          grep -q '__MS_REF__' page.html || { echo "::error::The live page loads but looks wrong (Supabase address missing)."; exit 1; }
+          grep -q 'xgurxmzxikqnsaybzglq' page.html || { echo "::error::The live page loads but looks wrong (Supabase address missing)."; exit 1; }
           echo "Live site OK ($(wc -c < page.html) bytes)"
 
       - name: 3D library reachable (warning only, there is a backup CDN)

@@ -1,0 +1,89 @@
+# Keeps the Maties Sport dashboard online without anyone having to do anything.
+# - Every 2 days it makes a real database request to Supabase, so the free
+#   project is never paused for inactivity (Supabase pauses after ~7 days).
+# - It checks that the live site and the 3D library still respond.
+# - It keeps itself switched on: GitHub stops scheduled workflows in a public
+#   repo after 60 days without activity, so it re-enables itself and writes a
+#   small heartbeat file to the separate branch 'keepalive' (not 'site' or
+#   'main', so the dashboard itself is never touched).
+# If a run fails, GitHub e-mails the account that last changed this file.
+name: Keep site online
+
+on:
+  schedule:
+    - cron: '17 4 */2 * *'   # every 2 days, 06:17 South African time
+  workflow_dispatch:          # "Run workflow" button on the Actions tab
+  push:
+    branches: [main]
+    paths: ['.github/workflows/keepalive.yml']
+
+permissions:
+  contents: write   # heartbeat commit on branch 'keepalive'
+  actions: write    # keep this workflow enabled
+
+concurrency: keepalive
+
+env:
+  SUPABASE_URL: __MS_SUPABASE_URL__
+  # Public "publishable" key: the same one that is in index.html. It can only
+  # do what the database rules allow for someone who is not logged in.
+  SUPABASE_KEY: __MS_SUPABASE_KEY__
+  SITE_URL: https://maties-sport-security.github.io/Maties-Dashboard/
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Supabase database request (keeps the free project awake)
+        run: |
+          for i in 1 2 3 4 5; do
+            # ms_steward with a made-up link token: a real query on the
+            # database that returns null and changes nothing.
+            code=$(curl -s -o out.txt -w '%{http_code}' --max-time 30 \
+              -X POST "$SUPABASE_URL/rest/v1/rpc/ms_steward" \
+              -H "apikey: $SUPABASE_KEY" -H 'Content-Type: application/json' \
+              -d '{"t":"keepalive","p":""}') || code=000
+            if [ "$code" = 200 ]; then echo "Supabase OK (attempt $i): $(cat out.txt)"; exit 0; fi
+            echo "Attempt $i: HTTP $code $(head -c 300 out.txt 2>/dev/null)"; sleep 60
+          done
+          echo "::error::Supabase does not answer. The project may be paused: open https://supabase.com/dashboard, choose project maties-dashboard and press Restore."
+          exit 1
+
+      - name: Live site responds
+        run: |
+          curl -sf --retry 3 --retry-delay 20 --max-time 60 -o page.html "$SITE_URL"
+          grep -q '__MS_REF__' page.html || { echo "::error::The live page loads but looks wrong (Supabase address missing)."; exit 1; }
+          echo "Live site OK ($(wc -c < page.html) bytes)"
+
+      - name: 3D library reachable (warning only, there is a backup CDN)
+        run: |
+          ok=0
+          for u in https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js https://unpkg.com/three@0.160.0/build/three.module.min.js; do
+            if curl -sfI -L --max-time 30 "$u" >/dev/null; then echo "OK  $u"; ok=$((ok+1)); else echo "::warning::Not reachable: $u"; fi
+          done
+          [ $ok -gt 0 ] || { echo "::error::Neither CDN delivers three.js: the 3D view will not load."; exit 1; }
+
+      - name: Keep this schedule switched on
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh api -X PUT "repos/$REPO/actions/workflows/keepalive.yml/enable" && echo "Workflow enabled" || echo "::warning::Could not re-enable via API"
+          git init -q hb && cd hb
+          git config user.name 'ms-keepalive[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
+          if git fetch -q --depth 1 origin keepalive 2>/dev/null; then
+            git checkout -q -B keepalive FETCH_HEAD; last=$(git log -1 --format=%ct)
+          else
+            git checkout -q --orphan keepalive; last=0
+          fi
+          age=$(( $(date +%s) - last ))
+          if [ $age -gt 1728000 ]; then   # older than 20 days -> new heartbeat
+            printf 'Last heartbeat: %s\nThis branch only exists so GitHub keeps the "Keep site online" schedule running.\n' "$(date -u '+%Y-%m-%d %H:%M UTC')" > heartbeat.txt
+            git add heartbeat.txt && git commit -qm 'Heartbeat (keeps the scheduled keep-alive running)'
+            git push -q origin HEAD:refs/heads/keepalive && echo "Heartbeat pushed"
+          else
+            echo "Heartbeat is $((age/86400)) days old, nothing to do"
+          fi

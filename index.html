@@ -4393,7 +4393,7 @@ function buildDanieCraven(group, scenery){
       const curbM=new THREE.MeshStandardMaterial({color:0xd8d4ca,roughness:.9}), plantM=new THREE.MeshStandardMaterial({color:0x5e7a3c,roughness:1}), tM=new THREE.MeshStandardMaterial({color:0x5b4632}), cM=new THREE.MeshStandardMaterial({color:0x35602f,roughness:1,flatShading:true});
       const carCols=[0xd9d9d9,0x2b2b2b,0x8a1c22,0x6f7d8c,0xe8e4da,0x3c4a5a,0x1f3d6b,0xb8b8b8]; let k=0; const rnd2=()=>{ k=(k*9301+49297)%233280; return k/233280; };
       const pl=(x,z,w,d,m,y)=>{ const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m); p.rotation.x=-Math.PI/2; p.position.set(x,y,z); p.receiveShadow=true; group.add(p); return p; };
-      const line=(x,z,w,d)=>pl(x,z,w,d,lineM,0.057);
+      const line=(x,z,w,d)=>{ if(inPoly(x,z,dcTrackPoly())) return; pl(x,z,w,d,lineM,0.057); };
       const car=(x,z,ry)=>{ if(inPoly(x,z,dcTrackPoly())||dcNearFlow(x,z,3.2)) return; const c=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.35,4.3),new THREE.MeshStandardMaterial({color:carCols[Math.floor(rnd2()*carCols.length)],roughness:.35,metalness:.4})); c.position.set(x,0.72,z); c.rotation.y=ry; c.castShadow=true; group.add(c); };
       const strip2=(x0,x1,z0,z1,trees)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,0.18,z1-z0),curbM); b.position.set((x0+x1)/2,0.09,(z0+z1)/2); group.add(b); const g=new THREE.Mesh(new THREE.BoxGeometry(x1-x0-0.3,0.22,z1-z0-0.3),plantM); g.position.set((x0+x1)/2,0.1,(z0+z1)/2); group.add(g);
         if(trees) for(let z=z0+2;z<z1-1;z+=6){ const t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.35,4,6),tM); t.position.set((x0+x1)/2,2,z); group.add(t); const c=new THREE.Mesh(new THREE.IcosahedronGeometry(3,1),cM); c.position.set((x0+x1)/2,5.2,z); c.scale.set(1,.85,1); c.castShadow=true; group.add(c); } };
@@ -4420,7 +4420,7 @@ function buildDanieCraven(group, scenery){
       for(const [x,z,w,d] of [[W+41.8,(ZT+4+Z1+1)/2,0.06,(Z1+1)-(ZT+4)]]){ const f=new THREE.Mesh(new THREE.BoxGeometry(w,1.2,d),new THREE.MeshStandardMaterial({color:0x7f8583,metalness:.5,roughness:.5,transparent:true,opacity:.45})); f.position.set(x,0.6,z); group.add(f); }
       // weg langs de atletiekbaan: vakken aan beide kanten
       { const x0=-213.5, x1=-208.5; for(let z=-170;z<=-84;z+=BW) line((x0+x1)/2,z,5,0.12); for(let z=-170;z<-84.1;z+=BW) if(rnd2()<0.55) car((x0+x1)/2,z+BW/2,Math.PI/2); pl((x0+x1)/2,-127,5,88,asph,0.046); } // oostkant: haaks
-      { const xc=-220.8; pl(xc,-127,2.6,88,asph,0.046); line(xc-1.3,-127,0.12,88); for(let z=-170;z<=-84;z+=6) line(xc,z,2.6,0.12); for(let z=-170;z<-84.1;z+=6) if(rnd2()<0.6) car(xc,z+3,0); } // westkant: langsparkeren, in de richting van de weg
+      { const xc=-220.8; for(let z=-170;z<-84.1;z+=6){ const ok=!inPoly(xc-1.3,z,dcTrackPoly()) && !inPoly(xc-1.3,z+6,dcTrackPoly()); if(!ok) continue; pl(xc,z+3,2.6,6,asph,0.046); line(xc-1.3,z+3,0.12,6); line(xc,z,2.6,0.12); line(xc,z+6,2.6,0.12); if(rnd2()<0.6) car(xc,z+3,0); } } // westkant: langsparkeren, in de richting van de weg
     }
     // zandvlak voor de spelersbussen
     const pad=new THREE.Group(); pad.position.set(-88.5,0,-80); pad.rotation.y=0; group.add(pad); // iets verder van het stadion, nog steeds langs de weg
@@ -4565,7 +4565,15 @@ function vAds(group,hw,hd){ const tex=canvasTex(512,32,g=>{ const cols=['#1d1d1d
 // 9 dec: niet meer nodig. Met de gemeten richting (-16,2 graden) valt de baan via LL3D precies goed t.o.v. Suidwal St, de rotonde, de parkeerweg en het zwembad (rechtsklik-metingen)
 function dcTrackRot(p){ const cx=-264.3, cz=-109.2, r=0, dx=p[0]-cx, dz=p[1]-cz; return [cx+dx*Math.cos(r)+dz*Math.sin(r), cz-dx*Math.sin(r)+dz*Math.cos(r)]; }
 // buitenrand van de atletiekbaan (incl. graskant) in modelcoördinaten: hier mogen geen auto's staan
-function dcTrackPoly(){ if(dcTrackPoly.P) return dcTrackPoly.P; const c0=[-33.94,18.87361], k=111320*Math.cos(c0[0]*Math.PI/180), c=DC_TRACK.c, oe=(c[1]-c0[1])*k, on=(c[0]-c0[0])*111320; return dcTrackPoly.P=trackEN(DC_TRACK.r+DC_TRACK.w+3.5,32).map(([e,n])=>dcTrackRot(LL3D(oe+e,on+n))); }
+// zelfde affiene passing als groep G in addDCTrack (u langs de baan, v dwars, + = oost) -> modelcoördinaten
+function dcFitUV(){ if(dcFitUV.F) return dcFitUV.F; const c0=[-33.94,18.87361], k=111320*Math.cos(c0[0]*Math.PI/180), c=DC_TRACK.c, oe=(c[1]-c0[1])*k, on=(c[0]-c0[0])*111320, a=DC_TRACK.brg*Math.PI/180;
+  const at=(u,v)=>{ const e=u*Math.sin(a)+v*Math.cos(a), n=u*Math.cos(a)-v*Math.sin(a); return dcTrackRot(LL3D(oe+e,on+n)); };
+  const P=[]; for(let u=-90;u<=110;u+=10) for(let v=-110;v<=60;v+=10) P.push([u,v,at(u,v)]);
+  const lsq=q=>{ const M=[[0,0,0,0],[0,0,0,0],[0,0,0,0]]; for(const [u,v,w] of P){ const r=[1,u,v]; for(let i=0;i<3;i++){ M[i][3]+=r[i]*w[q]; for(let j=0;j<3;j++) M[i][j]+=r[i]*r[j]; } }
+    for(let i=0;i<3;i++){ let p=i; for(let j=i+1;j<3;j++) if(Math.abs(M[j][i])>Math.abs(M[p][i])) p=j; [M[i],M[p]]=[M[p],M[i]]; for(let j=0;j<3;j++) if(j!==i){ const fr=M[j][i]/M[i][i]; for(let cc=i;cc<4;cc++) M[j][cc]-=fr*M[i][cc]; } } return M.map((r,i)=>r[3]/r[i]); };
+  const fx=lsq(0), fz=lsq(1); return dcFitUV.F={fx,fz,f:(u,v)=>[fx[0]+fx[1]*u+fx[2]*v, fz[0]+fz[1]*u+fz[2]*v]}; }
+// buitenrand van de atletiekbaan + hek + halve autobreedte, in modelcoördinaten: hier mogen geen auto's of vaklijnen staan
+function dcTrackPoly(){ if(dcTrackPoly.P) return dcTrackPoly.P; const a=DC_TRACK.brg*Math.PI/180, F=dcFitUV().f; return dcTrackPoly.P=trackEN(DC_TRACK.r+DC_TRACK.w+5,32).map(([e,n])=>F(e*Math.sin(a)+n*Math.cos(a), e*Math.cos(a)-n*Math.sin(a))); }
 function addDCTrack(group){
   const c0=[-33.94,18.87361], k=111320*Math.cos(c0[0]*Math.PI/180), c=DC_TRACK.c, oe=(c[1]-c0[1])*k, on=(c[0]-c0[0])*111320;
   const P=rad=>trackEN(rad,32).map(([e,n])=>dcTrackRot(LL3D(oe+e,on+n)));
@@ -4586,10 +4594,7 @@ function addDCTrack(group){
   const a=T.brg*Math.PI/180, at=(u,v)=>{ const e=u*Math.sin(a)+v*Math.cos(a), n=u*Math.cos(a)-v*Math.sin(a); return dcTrackRot(LL3D(oe+e,on+n)); };
   // groep G volgt LL3D rond de baan: beste lineaire passing (kleinste kwadraten) van LL3D over het hele terrein (u -90..110, v -110..60).
   // LL3D schaalt oost-west anders dan noord-zuid en is plaatselijk wat vervormd; zo liggen tribune, ingang en wegen binnen ~1-3 m goed t.o.v. elkaar (gecontroleerd 9 dec).
-  const fitP=[]; for(let u=-90;u<=110;u+=10) for(let v=-110;v<=60;v+=10) fitP.push([u,v,at(u,v)]);
-  const lsq=k=>{ const M=[[0,0,0,0],[0,0,0,0],[0,0,0,0]]; for(const [u,v,q] of fitP){ const r=[1,u,v]; for(let i=0;i<3;i++){ M[i][3]+=r[i]*q[k]; for(let j=0;j<3;j++) M[i][j]+=r[i]*r[j]; } }
-    for(let i=0;i<3;i++){ let p=i; for(let j=i+1;j<3;j++) if(Math.abs(M[j][i])>Math.abs(M[p][i])) p=j; [M[i],M[p]]=[M[p],M[i]]; for(let j=0;j<3;j++) if(j!==i){ const fr=M[j][i]/M[i][i]; for(let c=i;c<4;c++) M[j][c]-=fr*M[i][c]; } } return M.map((r,i)=>r[3]/r[i]); };
-  const fx=lsq(0), fz=lsq(1), S=1, sv=-1; // lokale x = -v, zodat de matrix niet spiegelt
+  const { fx, fz }=dcFitUV(); const S=1, sv=-1; // lokale x = -v, zodat de matrix niet spiegelt
   const G=new THREE.Group(); G.matrixAutoUpdate=false; G.matrix.set(-fx[2],0,fx[1],fx[0], 0,1,0,0, -fz[2],0,fz[1],fz[0], 0,0,0,1); G.updateMatrix=()=>{}; group.add(G); G.name='coetzenburg';
   const X=v=>v*S*sv, Z=u=>u*S, L=(u,v)=>[X(v),Z(u)];
   const box=(u,y,v,wu,h,wv,m)=>vBox(G,X(v),y,Z(u),Math.abs(wv*S),h,Math.abs(wu*S),m);
@@ -4735,7 +4740,9 @@ function addDCTrack(group){
     { const a=L(...inL), b=L(...inR), d=Math.hypot(b[0]-a[0],b[1]-a[1]), ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
       for(const [p,sg] of [[a,1],[b,-1]]){ const leaf=new THREE.Mesh(new THREE.PlaneGeometry(d/2-0.1,2.0),meshM); leaf.geometry.translate(sg*(d/4),1.05,0); leaf.position.set(p[0],0,p[1]); leaf.rotation.y=ry; G.add(leaf); }
       const l=labelSprite('Main entrance (Suidwal St)','#6e0c2c','#ffffff',1.1); l.material.depthTest=true; l.position.set((a[0]+b[0])/2,8,(a[1]+b[1])/2); G.add(l); }
-    { const fw=7, A=[KL[0]-nr[0]*fw,KL[1]-nr[1]*fw], B=[KR[0]-nr[0]*fw,KR[1]-nr[1]*fw], P=[KL,KR,B,A].map(p=>L(p[0],p[1])), sh=new THREE.Shape(P.map(([x,z])=>new THREE.Vector2(x,-z)));
+    { const RW=[[-296,-200.5],[-311.9,-199.1],[-333.9,-199.4]], rD=(u,v)=>{ const [x,z]=toG(u,v); let d=Math.min(swD(u,v), Math.hypot(x+295.6,z+207.7)-10+4); for(let i=0;i<RW.length-1;i++) d=Math.min(d,segD(x,z,RW[i],RW[i+1])); return d; }; // ook de rotonde (ring r=10)
+      const fwAt=P=>{ let fw=7; while(fw>1.5 && rD(P[0]-nr[0]*fw,P[1]-nr[1]*fw)<5.4) fw-=0.25; return fw; }; // voorplein stopt bij de stoeprand (Street View mei 2026: paaltjes op de stoep, straat vrij)
+      const fL=fwAt(KL), fR=fwAt(KR), A=[KL[0]-nr[0]*fL,KL[1]-nr[1]*fL], B=[KR[0]-nr[0]*fR,KR[1]-nr[1]*fR], P=[KL,KR,B,A].map(p=>L(p[0],p[1])), sh=new THREE.Shape(P.map(([x,z])=>new THREE.Vector2(x,-z)));
       const paveT=canvasTex(64,64,g=>{ g.fillStyle='#b99878'; g.fillRect(0,0,64,64); for(let y=0;y<64;y+=8) for(let x=-((y/8)%2)*8;x<64;x+=16){ g.fillStyle=['#c7a585','#bf9b7b','#cfae8e'][((x+y)>>>3)%3]; g.fillRect(x+1,y+1,14,6); } }); paveT.wrapS=paveT.wrapT=THREE.RepeatWrapping; paveT.repeat.set(0.25,0.25);
       const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({map:paveT,roughness:1})); m.rotation.x=-Math.PI/2; m.position.y=0.07; m.receiveShadow=true; G.add(m);
       for(let t=0.04;t<0.97;t+=0.07){ const p=[A[0]+(B[0]-A[0])*t+nr[0]*0.6,A[1]+(B[1]-A[1])*t+nr[1]*0.6]; cyl(p[0],p[1],0.22,0.75,0,M.concD,10); } } // bestrate voorplein + paaltjes (Street View mei 2026)

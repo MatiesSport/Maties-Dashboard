@@ -4230,7 +4230,7 @@ function buildDanieCraven(group, scenery){
       group.add(fg); register(fg,'rugbyWest'+(n+1),n?'Rugby field (Assembly point B)':'Rugby field north (half used as VIP parking)'); });
     // VIP-parkeerplaats: op wedstrijddagen staan de auto's op de oosthelft van het noordelijke veld (Byers-plan: VIP Parking x -116..-61)
     const carCols=[0xd9d9d9,0x2b2b2b,0x8a1c22,0x6f7d8c,0xe8e4da,0x3c4a5a,0x1f3d6b,0xb8b8b8]; let k=3; const rn=()=>{ k=(k*9301+49297)%233280; return k/233280; };
-    const car=(x,z,ry)=>{ if(czIn(x,z)) return; /* Maties: auto's staan al op de luchtfoto */ if(dcNearFlow(x,z,3.2)) return; const c=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.35,4.3),new THREE.MeshStandardMaterial({color:carCols[Math.floor(rn()*carCols.length)],roughness:.35,metalness:.4})); c.position.set(x,0.72,z); c.rotation.y=ry; c.castShadow=true; group.add(c); };
+    const car=(x,z,ry)=>{ if(dcNearFlow(x,z,3.2)) return; const c=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.35,4.3),new THREE.MeshStandardMaterial({color:carCols[Math.floor(rn()*carCols.length)],roughness:.35,metalness:.4})); c.position.set(x,0.72,z); c.rotation.y=ry; c.castShadow=true; group.add(c); };
     for(const x of [-107.2,-102.8,-92.8]) for(let z=-166;z<=-76;z+=2.6){ if(z>-127&&z<-119) continue; if(rn()<0.8) car(x,z,Math.PI/2); }
   }
 
@@ -4344,7 +4344,7 @@ function buildDanieCraven(group, scenery){
       const carCols=[0xd9d9d9,0x2b2b2b,0x8a1c22,0x6f7d8c,0xe8e4da,0x3c4a5a,0x1f3d6b]; let k=7; const rn=()=>{ k=(k*9301+49297)%233280; return k/233280; };
       const box=(x,z,w,d,h,m,y0=0)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); b.position.set(x,y0+h/2,z); b.castShadow=true; b.receiveShadow=true; group.add(b); return b; };
       const bld=(x,z,w,d,h)=>{ box(x,z,w,d,h,bM); box(x,z,w+0.6,d+0.6,0.4,rM,h); };
-      const car=(x,z,ry)=>{ if(czIn(x,z)) return; /* Maties: auto's staan al op de luchtfoto */ if(inPoly(x,z,dcTrackPoly())||dcNearFlow(x,z,3.2)) return; const c=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.35,4.3),new THREE.MeshStandardMaterial({color:carCols[Math.floor(rn()*carCols.length)],roughness:.35,metalness:.4})); c.position.set(x,0.72,z); c.rotation.y=ry; c.castShadow=true; group.add(c); };
+      const car=(x,z,ry)=>{ if(inPoly(x,z,dcTrackPoly())||dcNearFlow(x,z,3.2)) return; const c=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.35,4.3),new THREE.MeshStandardMaterial({color:carCols[Math.floor(rn()*carCols.length)],roughness:.35,metalness:.4})); c.position.set(x,0.72,z); c.rotation.y=ry; c.castShadow=true; group.add(c); };
       const tree=(x,z,s=1)=>{ const t=new THREE.Mesh(new THREE.CylinderGeometry(.3*s,.4*s,4*s,6),tM); t.position.set(x,2*s,z); group.add(t); const c=new THREE.Mesh(new THREE.IcosahedronGeometry(3*s,1),cM); c.position.set(x,5.2*s,z); c.scale.set(1,.85,1); c.castShadow=true; group.add(c); };
       const flat=(x,z,w,d,m,y=0.045)=>{ const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m); p.rotation.x=-Math.PI/2; p.position.set(x,y,z); p.receiveShadow=true; group.add(p); };
       // de weg langs de atletiekbaan loopt na de parkeerplaats rechtdoor naar het zuiden, langs de westkant van het Coetzenburg Centre, en buigt dan om het zwembad naar het westen
@@ -4394,9 +4394,9 @@ function buildDanieCraven(group, scenery){
       const carCols=[0xd9d9d9,0x2b2b2b,0x8a1c22,0x6f7d8c,0xe8e4da,0x3c4a5a,0x1f3d6b,0xb8b8b8]; let k=0; const rnd2=()=>{ k=(k*9301+49297)%233280; return k/233280; };
       const pl=(x,z,w,d,m,y)=>{ const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),m); p.rotation.x=-Math.PI/2; p.position.set(x,y,z); p.receiveShadow=true; group.add(p); return p; };
       const line=(x,z,w,d)=>{ if(inPoly(x,z,dcTrackPoly())) return; pl(x,z,w,d,lineM,0.057); };
-      const car=(x,z,ry)=>{ if(czIn(x,z)) return; /* Maties: auto's staan al op de luchtfoto */ if(inPoly(x,z,dcTrackPoly())||dcNearFlow(x,z,3.2)) return; const c=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.35,4.3),new THREE.MeshStandardMaterial({color:carCols[Math.floor(rnd2()*carCols.length)],roughness:.35,metalness:.4})); c.position.set(x,0.72,z); c.rotation.y=ry; c.castShadow=true; group.add(c); };
-      const strip2=(x0,x1,z0,z1,trees)=>{ // Maties 10 dec: banden/plantstroken staan op de luchtfoto; alleen de bomen in 3D, hoog zoals in het echt (rijen dennen)
-        if(trees) for(let z=z0+2;z<z1-1;z+=6){ const t=new THREE.Mesh(new THREE.CylinderGeometry(.3,.45,10,6),tM); t.position.set((x0+x1)/2,5,z); group.add(t); const c=new THREE.Mesh(new THREE.IcosahedronGeometry(4.2,1),cM); c.position.set((x0+x1)/2,11.5,z); c.scale.set(1,.7,1); c.castShadow=true; group.add(c); } };
+      const car=(x,z,ry)=>{ if(inPoly(x,z,dcTrackPoly())||dcNearFlow(x,z,3.2)) return; const c=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.35,4.3),new THREE.MeshStandardMaterial({color:carCols[Math.floor(rnd2()*carCols.length)],roughness:.35,metalness:.4})); c.position.set(x,0.72,z); c.rotation.y=ry; c.castShadow=true; group.add(c); };
+      const strip2=(x0,x1,z0,z1,trees)=>{ const b=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,0.18,z1-z0),curbM); b.position.set((x0+x1)/2,0.09,(z0+z1)/2); group.add(b); const g=new THREE.Mesh(new THREE.BoxGeometry(x1-x0-0.3,0.22,z1-z0-0.3),plantM); g.position.set((x0+x1)/2,0.1,(z0+z1)/2); group.add(g);
+        if(trees) for(let z=z0+2;z<z1-1;z+=6){ const t=new THREE.Mesh(new THREE.CylinderGeometry(.3,.45,10,6),tM); t.position.set((x0+x1)/2,5,z); group.add(t); const c=new THREE.Mesh(new THREE.IcosahedronGeometry(4.2,1),cM); c.position.set((x0+x1)/2,11.5,z); c.scale.set(1,.7,1); /* hoge bomenrijen zoals op de luchtfoto (Maties 10 dec) */ c.castShadow=true; group.add(c); } };
       // vakkenrij: x0..x1 is de diepte, neus naar 'nose' (-1 west, +1 oost); vakken lopen van za tot zb
       const row=(x0,x1,za,zb,occ)=>{ for(let z=za;z<=zb+0.01;z+=BW) line((x0+x1)/2,z,x1-x0,0.12); for(let z=za;z<zb-0.1;z+=BW) if(rnd2()<occ) car((x0+x1)/2,z+BW/2,Math.PI/2); };
       const rows=(x0,x1,sideLine,occ)=>{ row(x0,x1,Z0,-129.5,occ); row(x0,x1,-125,Z1,occ); line(sideLine,(Z0+Z1)/2,0.12,Z1-Z0); };
@@ -4574,29 +4574,7 @@ function dcFitUV(){ if(dcFitUV.F) return dcFitUV.F; const c0=[-33.94,18.87361], 
   const fx=lsq(0), fz=lsq(1); return dcFitUV.F={fx,fz,f:(u,v)=>[fx[0]+fx[1]*u+fx[2]*v, fz[0]+fz[1]*u+fz[2]*v]}; }
 // buitenrand van de atletiekbaan + hek + halve autobreedte, in modelcoördinaten: hier mogen geen auto's of vaklijnen staan
 function dcTrackPoly(){ if(dcTrackPoly.P) return dcTrackPoly.P; const a=DC_TRACK.brg*Math.PI/180, F=dcFitUV().f; return dcTrackPoly.P=trackEN(DC_TRACK.r+DC_TRACK.w+5,32).map(([e,n])=>F(e*Math.sin(a)+n*Math.cos(a), e*Math.cos(a)-n*Math.sin(a))); }
-// Coetzenburg (Jurre 10 dec: 'lijkt nergens op'): echte luchtfoto (Esri World Imagery z19, zelfde bron als SFC/DHL) als bodem over het hele terrein,
-// net boven alle platte modeldelen (wegen, baan, parkeervakken), zodat alleen de 3D-objecten (tribune, hekken, gebouwen, lichtmasten) erop staan.
-const CZ_LA=[-33.9432,-33.9368], CZ_LO=[18.8650,18.8712], /* oostrand = rand van het grasveld, daar geen overgang */ czIn=(x,z)=>{ const [la,lo]=dcLL(x,z); return la>=CZ_LA[0]&&la<=CZ_LA[1]&&lo>=CZ_LO[0]&&lo<=CZ_LO[1]; };
-function addCZPhoto(group){ if(typeof ESRI==='undefined') return;
-  const LA=CZ_LA, LO=CZ_LO, zt=SMALL3?18:19, n2=2**zt, tx=lo=>(lo+180)/360*n2, ty=la=>{ const r=la*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n2; };
-  const TX0=Math.floor(tx(LO[0])), TX1=Math.floor(tx(LO[1])), TY0=Math.floor(ty(LA[1])), TY1=Math.floor(ty(LA[0])), NXt=TX1-TX0+1, NYt=TY1-TY0+1;
-  const cv=document.createElement('canvas'); cv.width=NXt*256; cv.height=NYt*256; const cx=cv.getContext('2d'); cx.fillStyle='#6f7a5c'; cx.fillRect(0,0,cv.width,cv.height);
-  const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; let left=NXt*NYt; const PX=lo=>(tx(lo)-TX0)*256, PY=la=>(ty(la)-TY0)*256, FW=180;
-  const fade=()=>{ const x0=PX(LO[0]), x1=PX(LO[1]), y0=PY(LA[1]), y1=PY(LA[0]), gc='74,85,52'; // rand loopt zacht over in de kleur van het maaiveld eromheen
-    for(const [ax,ay,bx,by,rx,ry,rw,rh] of [[x0,0,x0+FW,0,0,0,x0+FW,cv.height],[0,y0,0,y0+FW,0,0,cv.width,y0+FW],[0,y1,0,y1-FW,0,y1-FW,cv.width,cv.height-y1+FW]]){
-      const g=cx.createLinearGradient(ax,ay,bx,by); g.addColorStop(0,`rgba(${gc},1)`); g.addColorStop(1,`rgba(${gc},0)`); cx.fillStyle=g; cx.fillRect(rx,ry,rw,rh); } };
-  const done=()=>{ if(--left<=0){ fade(); tex.needsUpdate=true; } else if(left%8===0) tex.needsUpdate=true; };
-  for(let a=0;a<NXt;a++) for(let b=0;b<NYt;b++){ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>{ cx.drawImage(im,a*256,b*256); done(); }; im.onerror=done; im.src=ESRI+`World_Imagery/MapServer/tile/${zt}/${TY0+b}/${TX0+a}`; }
-  // raster in echte meters (oost/noord) en via LL3D naar het model: de randen van de foto lopen dan precies over de lengte- en breedtegraden (geen zaagtand)
-  const c0=[-33.94,18.87361], k=111320*Math.cos(c0[0]*Math.PI/180), E0=(LO[0]-c0[1])*k, E1=(LO[1]-c0[1])*k, N0=(LA[0]-c0[0])*111320, N1=(LA[1]-c0[0])*111320, S=2.5, nx=Math.ceil((E1-E0)/S)+1, nz=Math.ceil((N1-N0)/S)+1;
-  const pos=new Float32Array(nx*nz*3), uv=new Float32Array(nx*nz*2), idx=[];
-  for(let j=0;j<nz;j++) for(let i=0;i<nx;i++){ const e=Math.min(E1,E0+i*S), n=Math.min(N1,N0+j*S), q=j*nx+i, [x,z]=LL3D(e,n), la=c0[0]+n/111320, lo=c0[1]+e/k; pos[q*3]=x; pos[q*3+1]=0.085; pos[q*3+2]=z; uv[q*2]=(tx(lo)-TX0)/NXt; uv[q*2+1]=1-(ty(la)-TY0)/NYt; }
-  for(let j=0;j<nz-1;j++) for(let i=0;i<nx-1;i++){ const a=j*nx+i, b=a+1, d=a+nx, e=d+1; idx.push(a,b,d, b,e,d); }
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
-  const m=new THREE.MeshStandardMaterial({map:tex,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); m.color.setRGB(1.35,1.35,1.3); // luchtfoto is donker
-  const o=new THREE.Mesh(g,m); o.receiveShadow=true; o.name='czPhoto'; group.add(o); return o; }
 function addDCTrack(group){
-  addCZPhoto(group);
   const c0=[-33.94,18.87361], k=111320*Math.cos(c0[0]*Math.PI/180), c=DC_TRACK.c, oe=(c[1]-c0[1])*k, on=(c[0]-c0[0])*111320;
   const P=rad=>trackEN(rad,32).map(([e,n])=>dcTrackRot(LL3D(oe+e,on+n)));
   const ring=(r0,r1,y,mat)=>{ const A=P(r0), B=P(r1), pos=[], idx=[]; for(let i=0;i<A.length;i++){ pos.push(A[i][0],y,A[i][1], B[i][0],y,B[i][1]); const j=(i+1)%A.length; idx.push(i*2,j*2,i*2+1, i*2+1,j*2,j*2+1); }

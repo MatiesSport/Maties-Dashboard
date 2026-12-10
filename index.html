@@ -4576,12 +4576,16 @@ function dcFitUV(){ if(dcFitUV.F) return dcFitUV.F; const c0=[-33.94,18.87361], 
 function dcTrackPoly(){ if(dcTrackPoly.P) return dcTrackPoly.P; const a=DC_TRACK.brg*Math.PI/180, F=dcFitUV().f; return dcTrackPoly.P=trackEN(DC_TRACK.r+DC_TRACK.w+5,32).map(([e,n])=>F(e*Math.sin(a)+n*Math.cos(a), e*Math.cos(a)-n*Math.sin(a))); }
 // Coetzenburg (Jurre 10 dec: 'lijkt nergens op'): echte luchtfoto (Esri World Imagery z19, zelfde bron als SFC/DHL) als bodem over het hele terrein,
 // net boven alle platte modeldelen (wegen, baan, parkeervakken), zodat alleen de 3D-objecten (tribune, hekken, gebouwen, lichtmasten) erop staan.
-const CZ_LA=[-33.9414,-33.9383], CZ_LO=[18.8676,18.8716], czIn=(x,z)=>{ const [la,lo]=dcLL(x,z); return la>=CZ_LA[0]&&la<=CZ_LA[1]&&lo>=CZ_LO[0]&&lo<=CZ_LO[1]; };
+const CZ_LA=[-33.9432,-33.9368], CZ_LO=[18.8650,18.8716], czIn=(x,z)=>{ const [la,lo]=dcLL(x,z); return la>=CZ_LA[0]&&la<=CZ_LA[1]&&lo>=CZ_LO[0]&&lo<=CZ_LO[1]; };
 function addCZPhoto(group){ if(typeof ESRI==='undefined') return;
   const LA=CZ_LA, LO=CZ_LO, zt=SMALL3?18:19, n2=2**zt, tx=lo=>(lo+180)/360*n2, ty=la=>{ const r=la*Math.PI/180; return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n2; };
   const TX0=Math.floor(tx(LO[0])), TX1=Math.floor(tx(LO[1])), TY0=Math.floor(ty(LA[1])), TY1=Math.floor(ty(LA[0])), NXt=TX1-TX0+1, NYt=TY1-TY0+1;
   const cv=document.createElement('canvas'); cv.width=NXt*256; cv.height=NYt*256; const cx=cv.getContext('2d'); cx.fillStyle='#6f7a5c'; cx.fillRect(0,0,cv.width,cv.height);
-  const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; let left=NXt*NYt; const done=()=>{ if(--left<=0||left%8===0) tex.needsUpdate=true; };
+  const tex=new THREE.CanvasTexture(cv); tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8; let left=NXt*NYt; const PX=lo=>(tx(lo)-TX0)*256, PY=la=>(ty(la)-TY0)*256, FW=180;
+  const fade=()=>{ const x0=PX(LO[0]), x1=PX(LO[1]), y0=PY(LA[1]), y1=PY(LA[0]), gc='74,85,52'; // rand loopt zacht over in de kleur van het maaiveld eromheen
+    for(const [ax,ay,bx,by,rx,ry,rw,rh] of [[x0,0,x0+FW,0,0,0,x0+FW,cv.height],[x1,0,x1-FW,0,x1-FW,0,cv.width-x1+FW,cv.height],[0,y0,0,y0+FW,0,0,cv.width,y0+FW],[0,y1,0,y1-FW,0,y1-FW,cv.width,cv.height-y1+FW]]){
+      const g=cx.createLinearGradient(ax,ay,bx,by); g.addColorStop(0,`rgba(${gc},1)`); g.addColorStop(1,`rgba(${gc},0)`); cx.fillStyle=g; cx.fillRect(rx,ry,rw,rh); } };
+  const done=()=>{ if(--left<=0){ fade(); tex.needsUpdate=true; } else if(left%8===0) tex.needsUpdate=true; };
   for(let a=0;a<NXt;a++) for(let b=0;b<NYt;b++){ const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>{ cx.drawImage(im,a*256,b*256); done(); }; im.onerror=done; im.src=ESRI+`World_Imagery/MapServer/tile/${zt}/${TY0+b}/${TX0+a}`; }
   const c0=[-33.94,18.87361], k=111320*Math.cos(c0[0]*Math.PI/180), corn=[[LA[0],LO[0]],[LA[0],LO[1]],[LA[1],LO[0]],[LA[1],LO[1]]].map(([la,lo])=>LL3D((lo-c0[1])*k,(la-c0[0])*111320));
   const X0=Math.min(...corn.map(p=>p[0])), X1=Math.max(...corn.map(p=>p[0])), Z0=Math.min(...corn.map(p=>p[1])), Z1=Math.max(...corn.map(p=>p[1])), S=2.5, nx=Math.ceil((X1-X0)/S)+1, nz=Math.ceil((Z1-Z0)/S)+1;

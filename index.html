@@ -4573,11 +4573,11 @@ function addDCTrack(group){
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,mat); m.receiveShadow=true; group.add(m); return m; };
   const T=DC_TRACK, dbl=THREE.DoubleSide;
   ring(T.r+T.w,T.r+T.w+3,0.05,new THREE.MeshStandardMaterial({color:0x8fae6a,roughness:1,side:dbl}));
-  ring(T.r,T.r+T.w,0.06,new THREE.MeshStandardMaterial({color:0xb4553f,roughness:.95,side:dbl}));
+  ring(T.r,T.r+T.w,0.06,new THREE.MeshStandardMaterial({color:0xc4705a,roughness:.95,side:dbl}));
   const lineM=new THREE.MeshBasicMaterial({color:0xf2ece4,side:dbl});
   for(let l=0;l<=8;l++){ const r=T.r+l*1.22; ring(r-0.05,r+0.05,0.07,lineM); }
   { const A=P(T.r), pos=[], idx=[]; let cx=0,cz=0; A.forEach(p=>{cx+=p[0];cz+=p[1];}); cx/=A.length; cz/=A.length; pos.push(cx,0.055,cz); A.forEach(p=>pos.push(p[0],0.055,p[1])); for(let i=0;i<A.length;i++) idx.push(0,i+1,(i+1)%A.length+1);
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x4f8f3e,roughness:1,side:dbl})); m.receiveShadow=true; group.add(m); }
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x5f9c46,roughness:1,side:dbl})); m.receiveShadow=true; group.add(m); }
   // ---- Coetzenburg Stadium in detail (Jurre 8 dec: 'veel gedetailleerder, ook goed met de hekken eromheen'), naar de Esri-luchtfoto:
   // overdekte hoofdtribune met groen dak langs het westelijke rechte stuk (u -60..54), hoofdingang in de noordwesthoek,
   // verspringbaan binnen het westelijke rechte stuk, speerbaan + werpkooi in de noordelijke D, hoogspringen in de rode zuidelijke D,
@@ -4601,7 +4601,7 @@ function addDCTrack(group){
   const M={ conc:new THREE.MeshStandardMaterial({color:0xc9c3b8,roughness:.9}), concD:new THREE.MeshStandardMaterial({color:0xa9a398,roughness:.95}),
     seat:new THREE.MeshStandardMaterial({color:0x6e0c2c,roughness:.7}), seatG:new THREE.MeshStandardMaterial({color:0x8a8f95,roughness:.7}),
     roof:new THREE.MeshStandardMaterial({color:0x4f7d52,roughness:.65,metalness:.2,side:THREE.DoubleSide}), steel:new THREE.MeshStandardMaterial({color:0xdedad2,metalness:.5,roughness:.4}),
-    galv:new THREE.MeshStandardMaterial({color:0xb7bcc0,metalness:.7,roughness:.35}), red:new THREE.MeshStandardMaterial({color:0xb4553f,roughness:.95,side:THREE.DoubleSide}),
+    galv:new THREE.MeshStandardMaterial({color:0xb7bcc0,metalness:.7,roughness:.35}), red:new THREE.MeshStandardMaterial({color:0xc4705a,roughness:.95,side:THREE.DoubleSide}),
     sand:new THREE.MeshStandardMaterial({color:0xd9c79a,roughness:1}), white:new THREE.MeshStandardMaterial({color:0xf2ece4,roughness:.8}), pave:new THREE.MeshStandardMaterial({color:0xb9ada0,roughness:1}),
     grass:new THREE.MeshStandardMaterial({color:0x6f9a55,roughness:1,side:THREE.DoubleSide}), dark:new THREE.MeshStandardMaterial({color:0x2a2d31,roughness:.8,side:THREE.DoubleSide}), blue:new THREE.MeshStandardMaterial({color:0x2b5fa8,roughness:.8}) };
 
@@ -4643,7 +4643,7 @@ function addDCTrack(group){
     flatUV(um,(-APR+VF)/2,len+4,VF+APR,M.conc,0.063); box(um,0.35,-APR-0.15,len+4,0.7,0.3,M.concD); } // looppad + lage muur
   // finishlijn + fotofinish-toren aan het noordeinde van het rechte stuk voor de tribune
   for(let l=0;l<8;l++) flatUV(HS,-(T.r+0.61+l*1.22),0.1,1.15,M.white,0.075);
-  box(HS+1,2.6,-(RO+2.3),1.8,5.2,1.8,M.white); box(HS+1,5.35,-(RO+2.3),2.2,0.3,2.2,M.seat);
+  box(HS+1,1.6,-(RO+2.3),1.1,3.2,1.1,M.white); box(HS+1,3.3,-(RO+2.3),1.4,0.2,1.4,M.seat); // kleine fotofinish-kast
   // -- binnenterrein
   flatUV(-2,-(T.r-2.4),86,1.3,M.red,0.07); for(const pu of [-30,36]) flatUV(pu,-(T.r-2.4),8,3,M.sand,0.075); // verspringen / hinkstapspringen (bakken gemeten op de satelliet)
   flatUV(HS+T.r-10.5,-2.6,21,5.6,M.red,0.07); // aanloop speerwerpen: rode tong vanaf de binnenrand van de noordbocht (satelliet)
@@ -4651,7 +4651,12 @@ function addDCTrack(group){
     const net=new THREE.Mesh(new THREE.CylinderGeometry(3.6,3.6,6.6,24,1,true,0.8,4.6),new THREE.MeshStandardMaterial({color:0x222222,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false})); net.position.set(c[0],3.4,c[1]); G.add(net);
     const ring=new THREE.Mesh(new THREE.CircleGeometry(1.25,24),M.concD); ring.rotation.x=-Math.PI/2; ring.position.set(c[0],0.08,c[1]); G.add(ring); } // werpkooi
   for(const [cu,cv] of [[62.5,-21.6],[62,-28.5],[63.4,11.3]]){ flatUV(cu,cv,3.2,3.2,M.conc,0.069); const c=L(cu,cv), ring=new THREE.Mesh(new THREE.CircleGeometry(1.07,24),M.concD); ring.rotation.x=-Math.PI/2; ring.position.set(c[0],0.08,c[1]); G.add(ring); } // werpringen op betonplaten (satelliet)
-  { const gs=new THREE.MeshStandardMaterial({color:0x5f8f47,roughness:1}); for(let u=-HS+2.5;u<HS;u+=10) flatUV(u,0,5,2*T.r-4,gs,0.058); } // maaistroken op het gras
+  { const gs=new THREE.MeshStandardMaterial({color:0x6fab52,roughness:1}); for(let u=-HS+2.5;u<HS;u+=10) flatUV(u,0,5,2*T.r-4,gs,0.058); } // maaistroken op het gras
+  { const tx=canvasTex(1024,620,g=>{ g.clearRect(0,0,1024,620); g.fillStyle='rgba(235,245,225,0.75)'; g.textAlign='center'; g.font='800 120px "Barlow Condensed", Inter, sans-serif';
+      ['THE','COETZENBURG','ATHLETICS','STADIUM'].forEach((t,i)=>g.fillText(t,512,130+i*145)); });
+    const uc=22, vc=-2, W=44, H=27, p=[[uc+W/2,vc-H/2],[uc-W/2,vc-H/2],[uc-W/2,vc+H/2],[uc+W/2,vc+H/2]].map(q=>L(q[0],q[1]));
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute([].concat(...p.map(q=>[q[0],0.067,q[1]])),3)); g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2)); g.setIndex([0,1,2,0,2,3]); g.computeVertexNormals();
+    G.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tx,transparent:true,depthWrite:false,roughness:1,side:THREE.DoubleSide}))); } // gemaaide belettering op het gras (luchtfoto 2026)
   for(const cv of [-10.7,9]) box(-54.5,0.12,cv,2.5,0.24,5,M.dark); // twee afgedekte bakken in de zuidelijke D (satelliet)
   { const pos=[], idx=[]; for(let i=0;i<=32;i++){ const th=i/32*Math.PI, s=Math.sin(th), c=Math.cos(th), p=L(-HS-15*s,-15*c), q=L(-HS-(T.r-0.6)*s,-(T.r-0.6)*c); pos.push(p[0],0.066,p[1], q[0],0.066,q[1]); if(i<32){ const k=i*2; idx.push(k,k+2,k+1, k+1,k+2,k+3); } }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,M.red); m.receiveShadow=true; G.add(m); } // rode buitenrand van de zuidelijke D (luchtfoto)
@@ -4761,6 +4766,9 @@ function addDCTrack(group){
       const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),gravelM); m.rotation.x=-Math.PI/2; m.position.y=0.065; m.receiveShadow=true; G.add(m);
       flatUV((SU0+SU1)/2,VB-3.5,SU1-SU0+6,5,gravelM,0.064);
       meshFence([KL,[SU1,VB-6.5]],2.0); } // westkant van het plein (langs de tennisbanen)
+    { const trunkM=new THREE.MeshStandardMaterial({color:0x5a4636,roughness:1}), leafM=[0x3f6b35,0x4a7a3c,0x557f3f].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+      let n=0; for(let u=SU0-2;u<SU1+6;u+=6.5){ const v=-84+((n*37)%5)-2; n++; if(!free(u,v,2)) continue; const c=L(u,v), h=7+(n%3)*1.5; vBox(G,c[0],h/2,c[1],0.4,h,0.4,trunkM);
+        const cr=new THREE.Mesh(new THREE.SphereGeometry(3.2+(n%2),10,8),leafM[n%3]); cr.position.set(c[0],h+1.5,c[1]); cr.scale.y=0.85; cr.castShadow=true; G.add(cr); } } // bomenrij tussen de tribune en de tennisbanen (satelliet)
     // Maties-tennisbanen achter de tribune: vier blokken van twee banen, schuin achter elkaar evenwijdig aan de baan (satelliet 9 dec, midden op v≈-109)
     { const hardM=new THREE.MeshStandardMaterial({color:0x3e4a55,roughness:.9}), lineW=M.white;
       const SWW=[[-296,-200.5],[-311.9,-199.1],[-333.9,-199.4],[-356.9,-201.5],[-379.5,-205.1]], okW=(u,v)=>{ const [x,z]=toG(u,v); for(let i=0;i<SWW.length-1;i++) if(segD(x,z,SWW[i],SWW[i+1])<4.5) return false; return free(u,v,1.5); };

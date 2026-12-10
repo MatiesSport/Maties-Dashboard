@@ -4615,21 +4615,25 @@ function addDCTrack(group){
     for(let i=0;i<edges.length-1;i++){ const u0=edges[i]+(i?0.6:0), u1=edges[i+1]-(i+1<edges.length-1?0.6:0); box((u0+u1)/2,y+0.22,v+0.12,u1-u0,0.44,0.45,(r===6)?M.seatG:M.seat); }
     for(const au of aisles) box(au,y+0.03,v,1.2,0.06,TR,M.white); }
   const VB=VF-0.6-ROWS*TR, YT=0.9+ROWS*RI;
-  box(um,(YT+1.4)/2,VB-0.2,len+0.4,YT+1.4,0.4,M.conc);
   M.clad=new THREE.MeshStandardMaterial({color:0x8fa88a,roughness:.7,metalness:.2}); M.glass=new THREE.MeshStandardMaterial({color:0x5d7684,roughness:.15,metalness:.6,transparent:true,opacity:.85,side:THREE.DoubleSide});
-  for(const su of [SU0,SU1]) box(su,(YT+1)/2,(VF+VB)/2,0.4,YT+1,VF-VB,M.clad);
-  { const yb=YT+4.4, yf=YT+2.4, xb=X(VB-0.6), xf=X(VF+1.6), r=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(xf-xb,yf-yb),0.3,(len+2)*S),M.roof);
-    r.position.set((xb+xf)/2,(yb+yf)/2,Z(um)); r.rotation.z=Math.atan2(yf-yb,xf-xb); r.castShadow=true; r.receiveShadow=true; G.add(r);
-    box(um,yf-0.35,VF+1.6,len+2,0.7,0.2,M.white); // boeiboord
+  // achterwand: groene beplating met schuine steunberen (Street View vanaf het plein)
+  box(um,(YT+1.4)/2,VB-0.2,len+0.4,YT+1.4,0.4,M.clad); for(let u=SU0+3;u<SU1-1;u+=7){ const h=YT*0.75; for(let k2=0;k2<4;k2++) box(u,h*(4-k2)/8,VB-0.6-k2*0.45,0.5,h*(4-k2)/4,0.45,M.clad); }
+  // zadeldak met nok op ~40% vanaf de voorkant; dakvlak voor iets lager dan achter (kopgevel op Street View, twee tinten op de satelliet)
+  const RF=VF+1.6, RB=VB-0.6, VR=RF+0.42*(RB-RF), yF=YT+2.6, yB=YT+3.6, yR=YT+6.0, roofY=v=>v>VR? yF+(yR-yF)*(v-RF)/(VR-RF) : yR+(yB-yR)*(v-VR)/(RB-VR);
+  { const slope=(v0,y0,v1,y1)=>{ const x0=X(v0), x1=X(v1), r=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(x1-x0,y1-y0)+0.3,0.3,(len+2)*S),M.roof); r.position.set((x0+x1)/2,(y0+y1)/2,Z(um)); r.rotation.z=Math.atan2(y1-y0,x1-x0); r.castShadow=true; r.receiveShadow=true; G.add(r); };
+    slope(RF,yF,VR,yR); slope(VR,yR,RB,yB); box(um,yR+0.12,VR,len+2,0.25,0.5,M.roof); // nokkap
+    box(um,yF-0.35,RF,len+2,0.7,0.2,M.white); // boeiboord
     const sign=new THREE.Mesh(new THREE.PlaneGeometry(26,1.1),new THREE.MeshStandardMaterial({map:textTex('COETZENBURG',1024,48,'#6e0c2c','#ffffff','700 36px "Barlow Condensed", Inter, sans-serif')}));
-    sign.position.set(X(VF+1.6)+Math.sign(X(1))*0.12,yf-0.35,Z(um)); sign.rotation.y=faceTrack; G.add(sign);
-    for(let u=SU0+2;u<=SU1-2;u+=9.5){ box(u,yb/2,VB-0.6,0.45,yb,0.45,M.steel); vBeam(G,[xb,yb-0.3,Z(u)],[xf,yf-0.3,Z(u)],0.25,0.5,M.steel); } }
-  for(const su of [SU0-1.7,SU1+1.7]) for(let k=0;k<20;k++) box(su,(k+1)*RI*ROWS/40+0.05,VF-1-k*0.55,2.6,(k+1)*RI*ROWS/20,0.55,M.conc); // trappen naar boven aan beide kopse kanten
+    sign.position.set(X(RF)+Math.sign(X(1))*0.12,yF-0.35,Z(um)); sign.rotation.y=faceTrack; G.add(sign);
+    for(let u=SU0+2;u<=SU1-2;u+=9.5){ box(u,yB/2,RB,0.45,yB,0.45,M.steel); const a=L(u,RB), m=L(u,VR), b=L(u,RF); vBeam(G,[a[0],yB-0.3,a[1]],[m[0],yR-0.3,m[1]],0.25,0.5,M.steel); vBeam(G,[m[0],yR-0.3,m[1]],[b[0],yF-0.3,b[1]],0.25,0.5,M.steel); } }
   for(let u=SU0+6;u<SU1-4;u+=13){ const dr=new THREE.Mesh(new THREE.PlaneGeometry(2,2.3),M.dark); dr.position.set(X(VB-0.42),1.15,Z(u)); dr.rotation.y=-faceTrack; G.add(dr); } // deuren achterkant
-  { // noordgevel van de tribune: groene beplating onder, grote glaswand onder het schuine dak (Street View vanaf het plein)
-    const yb=YT+4.4, yf=YT+2.4, f=v=>yf+(yb-yf)*(v-(VF+1.6))/((VB-0.6)-(VF+1.6)); const A=L(SU1+0.25,VB), B=L(SU1+0.25,VF), y0=YT+1;
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute([A[0],y0,A[1], B[0],y0,B[1], B[0],f(VF)-0.2,B[1], A[0],f(VB)-0.2,A[1]],3)); g.setIndex([0,1,2, 0,2,3]); g.computeVertexNormals(); G.add(new THREE.Mesh(g,M.glass));
-    for(let k=1;k<6;k++){ const v=VB+(VF-VB)*k/6, p=L(SU1+0.3,v); vBox(G,p[0],(y0+f(v))/2,p[1],0.12,f(v)-y0,0.12,M.steel); } }
+  { // kopgevels: groene beplating onder de schuine zitting, daarboven een grote glaswand tot onder het zadeldak (Street View vanaf het plein)
+    for(const [su,dz] of [[SU1,0.25],[SU0,-0.25]]){ const uu=su+dz, P=(v,y)=>{ const q=L(uu,v); return [q[0],y,q[1]]; };
+      const tri=(pts,m)=>{ const pos=[].concat(...pts), idx=[]; for(let i=1;i<pts.length-1;i++) idx.push(0,i,i+1); const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const o=new THREE.Mesh(g,m); o.material.side=THREE.DoubleSide; G.add(o); };
+      tri([P(VF,0),P(VB,0),P(VB,YT+1),P(VF,1.4)],M.clad);
+      tri([P(VF,1.4),P(VB,YT+1),P(VB,roofY(VB)-0.15),P(VR,yR-0.15),P(VF,roofY(VF)-0.15)],M.glass);
+      for(let k=0;k<=8;k++){ const v=VB+(VF-VB)*k/8, y0=1.4+(YT+1-1.4)*(VF-v)/(VF-VB), y1=roofY(v)-0.15, p=L(uu+dz*0.2,v); vBox(G,p[0],(y0+y1)/2,p[1],0.1,y1-y0,0.1,M.steel); }
+      for(const yy of [0.33,0.66]){ const a=L(uu+dz*0.2,VF), b=L(uu+dz*0.2,VB), ya=1.4+(roofY(VF)-1.4)*yy, yb2=(YT+1)+(roofY(VB)-(YT+1))*yy; vBeam(G,[a[0],ya,a[1]],[b[0],yb2,b[1]],0.08,0.08,M.steel); } } }
   // rode schort tussen de baan en de tribune (satelliet 9 dec: rood loopt 10 m door voorbij baan 8, daarna 5,5 m betonnen looppad), noordwest diagonaal naar de bocht
   { const P=[[SU0-4,-(RO-0.5)],[SU0-4,-APR],[76.5,-APR],[84.2,-33.5],[60,-40],[HS,-(RO-0.5)]].map(p=>L(p[0],p[1])); const sh=new THREE.Shape(P.map(([x,z])=>new THREE.Vector2(x,-z)));
     const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),M.red); m.rotation.x=-Math.PI/2; m.position.y=0.062; m.receiveShadow=true; G.add(m);
@@ -4739,7 +4743,7 @@ function addDCTrack(group){
     flatUV((HS+XU)/2,-(T.r+RO)/2,XU-HS,RO-T.r,M.red,0.072); for(let l=0;l<8;l++) flatUV(HS+0.1,-(T.r+0.61+l*1.22),0.08,0.06,M.white,0.074);
     const FV=APR+0.5, th0=Math.atan2(84.8-HS,33.9), r0=Math.hypot(84.8-HS,33.9), bend=[]; for(let i=0;i<=30;i++){ const th=th0+i/30*(125/180*Math.PI-th0), r=r0+(RO+4-r0)*Math.min(1,i/12); bend.push([HS+r*Math.sin(th),-r*Math.cos(th)]); }
     const trackF=[[SU1+0.5,-FV],[SU1+3,-FV],null,[SU1+7,-FV],[76.8,-FV],...bend];
-    const chainT=canvasTex(32,32,g=>{ g.clearRect(0,0,32,32); g.strokeStyle='#5b6b5e'; g.lineWidth=2.2; g.beginPath(); g.moveTo(0,0); g.lineTo(32,32); g.moveTo(32,0); g.lineTo(0,32); g.stroke(); }); chainT.wrapS=chainT.wrapT=THREE.RepeatWrapping;
+    const chainT=canvasTex(32,32,g=>{ g.clearRect(0,0,32,32); g.fillStyle='#a3b998'; g.fillRect(4,0,9,32); g.fillRect(20,0,9,32); g.fillStyle='#8aa27f'; g.fillRect(11,0,2,32); g.fillRect(27,0,2,32); }); /* groen spijlenhek (palisade, Street View) */ chainT.wrapS=chainT.wrapT=THREE.RepeatWrapping;
     const chainM=new THREE.MeshStandardMaterial({map:chainT,transparent:true,alphaTest:.1,side:THREE.DoubleSide,roughness:.6,metalness:.4}), plinthM=new THREE.MeshStandardMaterial({color:0x7f9c72,roughness:.9}), razor=[];
     const razorFence=pts=>{ const P=pts.map(p=>L(p[0],p[1])); const pos=[],tc=[],idx=[]; let n=0,s0=0;
       for(let i=0;i<P.length-1;i++){ const a=P[i], b=P[i+1], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<0.01) continue; const ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
@@ -4769,8 +4773,8 @@ function addDCTrack(group){
         meshFence([[bu-Lg/2,bv-W/2],[bu+Lg/2,bv-W/2],[bu+Lg/2,bv+W/2],[bu-Lg/2,bv+W/2],[bu-Lg/2,bv-W/2]],3.0); }
     }
     // reclamebord MATIES achter het baanhek, gericht naar het plein
-    { const c=L(70,-(FV-1.2)), bd=new THREE.Mesh(new THREE.PlaneGeometry(7,1.6),new THREE.MeshStandardMaterial({map:textTex('MATIES',512,118,'#ffffff','#6e0c2c','800 84px "Barlow Condensed", Inter, sans-serif'),}));
-      bd.position.set(c[0],3.2,c[1]); bd.rotation.y=-faceTrack; G.add(bd); const bk=L(70,-(FV-1.2)+0.06); vBox(G,bk[0],3.2,bk[1],0.05,1.7,7.1,M.concD).rotation.y=bd.rotation.y+Math.PI/2; for(const dv of [-2.8,2.8]){ const q=L(70+dv,-(FV-1.2)); vBox(G,q[0],1.6,q[1],0.1,3.2,0.1,M.galv); } }
+    { const c=L(68,-(FV+0.14)), bd=new THREE.Mesh(new THREE.PlaneGeometry(6.5,0.95),new THREE.MeshStandardMaterial({map:textTex('COETZENBURG',1024,148,'#6e0c2c','#ffffff','800 104px "Barlow Condensed", Inter, sans-serif'),side:THREE.DoubleSide})); // bordeaux spandoek op het spijlenhek (Street View mei 2026)
+      bd.position.set(c[0],1.5,c[1]); bd.rotation.y=-faceTrack; G.add(bd); }
     // bakstenen gebouw met groene rand naast de rechterkiosk, en het witte gebouw ernaast (satelliet + Street View); draadhek met poort van het gebouw naar het baanhek
     { const c=L(...DK), bx=new THREE.Mesh(new THREE.BoxGeometry(6*S,3,6*S),brickM.clone()); bx.material.map=brickT.clone(); bx.material.map.needsUpdate=true; bx.material.map.repeat.set(2,1.2); bx.position.set(c[0],1.5,c[1]); bx.castShadow=true; G.add(bx);
       box(DK[0],3.15,DK[1],6.6,0.3,6.6,greenM);
@@ -4787,7 +4791,7 @@ function addDCTrack(group){
   }
   // -- lichtmasten (roestbruin, Street View): drie langs de oostkant tussen hek en parkeerweg, één in de noordoosthoek, drie achter de tribune
   { const mm=new THREE.MeshStandardMaterial({color:0x6b4a3a,metalness:.5,roughness:.6}), hm=new THREE.MeshStandardMaterial({color:0xfffbe6,emissive:0xfff3c0,emissiveIntensity:.5});
-    for(const [u,v] of [[-38,RO+3],[-3,RO+3],[32,RO+3],[HS+20,RO+3],[-45,VB-3],[-5,VB-3],[40,VB-3]]){ const p=L(u,v); vBox(G,p[0],13,p[1],0.5,26,0.5,mm); const h=new THREE.Mesh(new THREE.BoxGeometry(3.2,2,0.5),hm); const c=L(u*0.6,0); h.position.set(p[0],26.4,p[1]); h.rotation.y=Math.atan2(c[0]-p[0],c[1]-p[1]); h.rotation.x=0; G.add(h); } }
+    for(const [u,v] of [[-38,RO+3],[-3,RO+3],[32,RO+3],[HS+20,RO+3],[-45,VB-3],[-5,VB-3],[40,VB-3],[79,-61]]){ const p=L(u,v); vBox(G,p[0],13,p[1],0.5,26,0.5,mm); const h=new THREE.Mesh(new THREE.BoxGeometry(3.2,2,0.5),hm); const c=L(u*0.6,0); h.position.set(p[0],26.4,p[1]); h.rotation.y=Math.atan2(c[0]-p[0],c[1]-p[1]); h.rotation.x=0; G.add(h); } }
   { const c=L(um,VB+3), l=labelSprite('Coetzenburg Stadium · main stand','#6e0c2c','#ffffff',1.6); l.material.depthTest=true; l.position.set(c[0],YT+10,c[1]); G.add(l); }
 }
 

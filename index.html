@@ -4606,7 +4606,8 @@ function addDCTrack(group){
     grass:new THREE.MeshStandardMaterial({color:0x6f9a55,roughness:1,side:THREE.DoubleSide}), dark:new THREE.MeshStandardMaterial({color:0x2a2d31,roughness:.8,side:THREE.DoubleSide}), blue:new THREE.MeshStandardMaterial({color:0x2b5fa8,roughness:.8}) };
 
   // -- hoofdtribune: 14 rijen bordeaux stoelen in vakken met witte trappen, borstwering met leuning, groen lessenaarsdak op kolommen
-  const ROWS=16, TR=0.85, RI=0.42, VF=-(RO+17.3), APR=RO+10.2, len=SU1-SU0, um=(SU0+SU1)/2;
+  const ROWS=13, TR=0.85, RI=0.42, VF=-(RO+15.9), APR=RO+10.2, // 10 dec: diepte ~11,5 m en bovenrand ~7,4 m gemeten op Street View (noordgevel, dec 2014)
+  len=SU1-SU0, um=(SU0+SU1)/2;
   box(um,0.6,VF+0.3,len,1.2,0.3,M.conc);
   for(let u=SU0+1;u<SU1;u+=2.5) box(u,1.55,VF+0.3,0.06,0.7,0.06,M.galv); box(um,1.9,VF+0.3,len,0.06,0.06,M.galv);
   const aisles=[]; for(let u=SU0+5;u<SU1-3;u+=11.5) aisles.push(u); const edges=[SU0,...aisles,SU1];
@@ -4619,7 +4620,7 @@ function addDCTrack(group){
   // achterwand: groene beplating met schuine steunberen (Street View vanaf het plein)
   box(um,(YT+1.4)/2,VB-0.2,len+0.4,YT+1.4,0.4,M.clad); for(let u=SU0+3;u<SU1-1;u+=7){ const h=YT*0.75; for(let k2=0;k2<4;k2++) box(u,h*(4-k2)/8,VB-0.6-k2*0.45,0.5,h*(4-k2)/4,0.45,M.clad); }
   // zadeldak met nok op ~40% vanaf de voorkant; dakvlak voor iets lager dan achter (kopgevel op Street View, twee tinten op de satelliet)
-  const RF=VF+1.6, RB=VB-0.6, VR=RF+0.42*(RB-RF), yF=YT+2.6, yB=YT+3.6, yR=YT+6.0, roofY=v=>v>VR? yF+(yR-yF)*(v-RF)/(VR-RF) : yR+(yB-yR)*(v-VR)/(RB-VR);
+  const RF=VF+1.6, RB=VB-0.6, VR=RF+0.42*(RB-RF), yF=YT+1.75, yB=YT+2.05, yR=YT+3.65, /* dakranden ~8 m, nok ~10 m (Street View) */ roofY=v=>v>VR? yF+(yR-yF)*(v-RF)/(VR-RF) : yR+(yB-yR)*(v-VR)/(RB-VR);
   { const slope=(v0,y0,v1,y1)=>{ const x0=X(v0), x1=X(v1), r=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(x1-x0,y1-y0)+0.3,0.3,(len+2)*S),M.roof); r.position.set((x0+x1)/2,(y0+y1)/2,Z(um)); r.rotation.z=Math.atan2(y1-y0,x1-x0); r.castShadow=true; r.receiveShadow=true; G.add(r); };
     slope(RF,yF,VR,yR); slope(VR,yR,RB,yB); box(um,yR+0.12,VR,len+2,0.25,0.5,M.roof); // nokkap
     box(um,yF-0.35,RF,len+2,0.7,0.2,M.white); // boeiboord
@@ -4652,11 +4653,6 @@ function addDCTrack(group){
     const ring=new THREE.Mesh(new THREE.CircleGeometry(1.25,24),M.concD); ring.rotation.x=-Math.PI/2; ring.position.set(c[0],0.08,c[1]); G.add(ring); } // werpkooi
   for(const [cu,cv] of [[62.5,-21.6],[62,-28.5],[63.4,11.3]]){ flatUV(cu,cv,3.2,3.2,M.conc,0.069); const c=L(cu,cv), ring=new THREE.Mesh(new THREE.CircleGeometry(1.07,24),M.concD); ring.rotation.x=-Math.PI/2; ring.position.set(c[0],0.08,c[1]); G.add(ring); } // werpringen op betonplaten (satelliet)
   { const gs=new THREE.MeshStandardMaterial({color:0x6fab52,roughness:1}); for(let u=-HS+2.5;u<HS;u+=10) flatUV(u,0,5,2*T.r-4,gs,0.058); } // maaistroken op het gras
-  { const tx=canvasTex(1024,620,g=>{ g.clearRect(0,0,1024,620); g.fillStyle='rgba(235,245,225,0.75)'; g.textAlign='center'; g.font='800 120px "Barlow Condensed", Inter, sans-serif';
-      ['THE','COETZENBURG','ATHLETICS','STADIUM'].forEach((t,i)=>g.fillText(t,512,130+i*145)); });
-    const uc=22, vc=-2, W=44, H=27, p=[[uc+W/2,vc-H/2],[uc-W/2,vc-H/2],[uc-W/2,vc+H/2],[uc+W/2,vc+H/2]].map(q=>L(q[0],q[1]));
-    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute([].concat(...p.map(q=>[q[0],0.067,q[1]])),3)); g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,1],2)); g.setIndex([0,1,2,0,2,3]); g.computeVertexNormals();
-    G.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:tx,transparent:true,depthWrite:false,roughness:1,side:THREE.DoubleSide}))); } // gemaaide belettering op het gras (luchtfoto 2026)
   for(const cv of [-10.7,9]) box(-54.5,0.12,cv,2.5,0.24,5,M.dark); // twee afgedekte bakken in de zuidelijke D (satelliet)
   { const pos=[], idx=[]; for(let i=0;i<=32;i++){ const th=i/32*Math.PI, s=Math.sin(th), c=Math.cos(th), p=L(-HS-15*s,-15*c), q=L(-HS-(T.r-0.6)*s,-(T.r-0.6)*c); pos.push(p[0],0.066,p[1], q[0],0.066,q[1]); if(i<32){ const k=i*2; idx.push(k,k+2,k+1, k+1,k+2,k+3); } }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,M.red); m.receiveShadow=true; G.add(m); } // rode buitenrand van de zuidelijke D (luchtfoto)
@@ -4767,7 +4763,7 @@ function addDCTrack(group){
       flatUV((SU0+SU1)/2,VB-3.5,SU1-SU0+6,5,gravelM,0.064);
       meshFence([KL,[SU1,VB-6.5]],2.0); } // westkant van het plein (langs de tennisbanen)
     { const trunkM=new THREE.MeshStandardMaterial({color:0x5a4636,roughness:1}), leafM=[0x3f6b35,0x4a7a3c,0x557f3f].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-      let n=0; for(let u=SU0-2;u<SU1+6;u+=6.5){ const v=-84+((n*37)%5)-2; n++; if(!free(u,v,2)) continue; const c=L(u,v), h=7+(n%3)*1.5; vBox(G,c[0],h/2,c[1],0.4,h,0.4,trunkM);
+      let n=0; for(let u=SU0-2;u<SU1+6;u+=6.5){ const v=-88+((n*37)%3)-1; n++; if(!free(u,v,2)) continue; const c=L(u,v), h=7+(n%3)*1.5; vBox(G,c[0],h/2,c[1],0.4,h,0.4,trunkM);
         const cr=new THREE.Mesh(new THREE.SphereGeometry(3.2+(n%2),10,8),leafM[n%3]); cr.position.set(c[0],h+1.5,c[1]); cr.scale.y=0.85; cr.castShadow=true; G.add(cr); } } // bomenrij tussen de tribune en de tennisbanen (satelliet)
     // Maties-tennisbanen achter de tribune: vier blokken van twee banen, schuin achter elkaar evenwijdig aan de baan (satelliet 9 dec, midden op v≈-109)
     { const hardM=new THREE.MeshStandardMaterial({color:0x3e4a55,roughness:.9}), lineW=M.white;

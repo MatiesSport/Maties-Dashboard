@@ -4363,10 +4363,10 @@ function buildDanieCraven(group, scenery){
       for(let i=0;i<4;i++){ const h=new THREE.Mesh(new THREE.PlaneGeometry(0.2,4),redM); h.rotation.x=-Math.PI/2; h.rotation.z=0.7; h.position.set(-222+i*1.2,0.059,-38); group.add(h); }
       { const isl=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.2,5),new THREE.MeshStandardMaterial({color:0xd8d4ca})); isl.position.set(-214.6,0.1,-42); group.add(isl);
         const sM=new THREE.MeshStandardMaterial({color:0x2a3f8f}); for(const dz of [-0.75,0.75]){ const pp=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,2.4,6),new THREE.MeshStandardMaterial({color:0x999999})); pp.position.set(-214.6,1.2,-42+dz); group.add(pp); } const sg=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.9,1.6),sM); sg.position.set(-214.6,2.2,-42); group.add(sg); }
-      // Stellies Shake Out: geplaveid plein (baksteen) tussen het voetpad en het Coetzenburg Centre
-      { const pz=new THREE.Mesh(new THREE.BoxGeometry(18,0.1,17),brick); pz.position.set(-181,0.05,-57); pz.receiveShadow=true; group.add(pz); box(-189,-60,5,4,3,bM); }
+      // Stellies Shake Out: geplaveid plein (grijze klinkers, satelliet 11 dec) tussen het voetpad en het Coetzenburg Centre
+      { const pz=new THREE.Mesh(new THREE.BoxGeometry(18,0.1,17),new THREE.MeshStandardMaterial({color:0xb4afa6,roughness:.95})); pz.position.set(-181,0.05,-57); pz.receiveShadow=true; group.add(pz); box(-189,-60,5,4,3,bM); }
       // Coetzenburg Centre: grote sporthal met een lager deel aan de noordkant
-      { const tan=new THREE.MeshStandardMaterial({color:0xcdb68f,roughness:.95}), tanD=new THREE.MeshStandardMaterial({color:0xb79f78,roughness:.95}); box(-187,-18,36,41,7,tan); box(-187,-18,36,41,4,tanD,7); box(-187,-18,36.6,41.6,0.4,rM,11); box(-185.5,-42,30,9,6,tan); box(-185.5,-42,30.6,9.6,0.4,rM,6); } // baksteen zoals op Street View
+      { const tan=new THREE.MeshStandardMaterial({color:0xcdb68f,roughness:.95}), tanD=new THREE.MeshStandardMaterial({color:0xb79f78,roughness:.95}); box(-187,-18,36,41,7,tan); box(-187,-18,36,41,4,tanD,7); box(-187,-18,36.6,41.6,0.4,new THREE.MeshStandardMaterial({color:0xe9e7e1,roughness:.7}),11); box(-185.5,-42,30,9,6,tan); box(-185.5,-42,30.6,9.6,0.4,rM,6); } // baksteen zoals op Street View
       for(let z=-46;z<=2;z+=5) tree(-163.5,z,1.05);   // bomenrij oostkant
       for(let z=-44;z<=-2;z+=5.5) tree(-207,z,0.95);  // bomenrij westkant
       // zwembad (50 m) met tribune aan de westkant
@@ -4400,27 +4400,23 @@ function buildDanieCraven(group, scenery){
       // vakkenrij: x0..x1 is de diepte, neus naar 'nose' (-1 west, +1 oost); vakken lopen van za tot zb
       const row=(x0,x1,za,zb,occ)=>{ for(let z=za;z<=zb+0.01;z+=BW) line((x0+x1)/2,z,x1-x0,0.12); for(let z=za;z<zb-0.1;z+=BW) if(rnd2()<occ) car((x0+x1)/2,z+BW/2,Math.PI/2); };
       const rows=(x0,x1,sideLine,occ)=>{ row(x0,x1,Z0,-129.5,occ); row(x0,x1,-125,Z1,occ); line(sideLine,(Z0+Z1)/2,0.12,Z1-Z0); };
-      // asfalt van het hele terrein incl. de inrit bovenaan
-      pl(W+21,(ZT-6+Z1+1)/2,42,(Z1+1)-(ZT-6),asph,0.046); pl(W+18,-77.5,36,10,asph,0.046); // aansluiting op Suidwal St en onderaan op de weg langs de atletiekbaan
-      // plantstrook links (met bomen), middenberm (met bomen), eilandjes op de dwarsdoorsteek
-      strip2(W,W+2.3,Z0-1,Z1+1,true); strip2(W+28.1,W+29.7,Z0-1,Z1+1,true);
-      for(const [a,b] of [[W+2.3,W+8.3],[W+13.5,W+18.8],[W+23.4,W+28.1],[W+29.7,W+34.4]]) strip2(a+0.3,b-0.3,-129.3,-125.2,false);
-      for(const [a,b] of [[W+13.5,W+18.8]]) { strip2(a+0.3,b-0.3,Z0-2.2,Z0-0.3,false); strip2(a+0.3,b-0.3,Z1+0.3,Z1+2.2,false); }
-      // de vakkenrijen
-      rows(W+2.3,W+8.3,W+8.3,0.55); rows(W+13.5,W+18.8,W+13.5,0.6); rows(W+23.4,W+28.1,W+23.4,0.6); rows(W+29.7,W+34.4,W+34.4,0.5);
-      line(W+18.8,(Z0+Z1)/2,0.12,Z1-Z0);
-      // pijlen in de rijbanen
-      const arrowG=new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0,1.2),new THREE.Vector2(0.5,0.2),new THREE.Vector2(0.15,0.2),new THREE.Vector2(0.15,-1.2),new THREE.Vector2(-0.15,-1.2),new THREE.Vector2(-0.15,0.2),new THREE.Vector2(-0.5,0.2)]));
-      for(const [x,dir] of [[W+10.9,1],[W+21.1,-1]]) for(const z of [-150,-127,-96]){ const a=new THREE.Mesh(arrowG,lineM); a.rotation.x=-Math.PI/2; a.rotation.z=dir>0?Math.PI:0; a.position.set(x,0.058,z); group.add(a); }
-      // inrit bovenaan: twee eilandjes met een paar vakken ertussen, de rest is open asfalt tot aan Suidwal St
-      strip2(W+0.5,W+16,ZT+1.5,ZT+3.2,false); strip2(W+24,W+41,ZT+1.5,ZT+3.2,false);
-      for(const [x0,x1] of [[W+4.5,W+14.5],[W+26,W+36]]){ for(let x=x0;x<=x1+0.01;x+=BW) line(x,ZT+5.9,0.12,5); for(let x=x0;x<x1-0.1;x+=BW) if(rnd2()<0.5) car(x+BW/2,ZT+5.9,0); }
+      // Maties 11 dec (Jurre: 'verzonnen parkeerterrein'): volgens OpenStreetMap (amenity=parking, 5 rijen natural=tree, parking_aisle) en de satelliet is dit een
+      // bomenbos: vijf rijen hoge bomen op een zand/grindvloer met twee onverharde rijpaden; er staan maar een paar auto's onder de bomen. Alleen bovenaan, langs Suidwal St, is het geasfalteerd met een rij auto's.
+      const CZ_LOT=[[-213.3, -72.8], [-162.4, -76.5], [-156, -189.5], [-155.7, -193.6], [-201.9, -194], [-203.1, -193.4], [-204.1, -192.5], [-205, -190.8], [-213.3, -72.8]], CZ_TREES=[[-167.5, -176.3], [-168, -167.1], [-168, -155.7], [-167.9, -149.2], [-168.7, -143.2], [-169.3, -121], [-168.7, -133.6], [-169.7, -113.4], [-170.6, -105.3], [-171.5, -97.1], [-172, -87.3], [-183.3, -177], [-183, -169], [-183.3, -159.2], [-183.4, -152.4], [-183.7, -141.5], [-183.7, -132.2], [-184.2, -121.2], [-185.7, -109.4], [-187.3, -96.2], [-188.2, -86.1], [-201.5, -130.1], [-202.6, -119.5], [-203.2, -109.2], [-204.3, -101.2], [-205.4, -90.5], [-205.9, -84.4], [-201.4, -137.4], [-201.2, -145.7], [-200.9, -155.3], [-200.8, -166.6], [-200.2, -176.4], [-201.9, -180.3], [-215.6, -171.6], [-215.4, -162.5], [-215.4, -153.4], [-215.8, -145.4], [-216.1, -136.3], [-217.8, -108.9], [-216.8, -118.2], [-216.9, -127.4], [-218.5, -99], [-219.5, -90], [-220.4, -81.4], [-155.9, -180.1], [-156.5, -173.3], [-156.4, -165.1], [-156.4, -155.4], [-156.9, -146.7], [-157.5, -138.6], [-158.4, -129.8], [-158.5, -119], [-159.7, -110.2], [-159.8, -102.4], [-160.2, -94.3], [-160.8, -85.5]], CZ_AIS=[[[-184, -184.4], [-175.5, -184.6], [-165.8, -184.9], [-163.3, -184.6], [-161.7, -183.9], [-160.9, -181.8], [-160.4, -179.8], [-164.7, -85.4], [-165.6, -83.5], [-166.8, -81.4], [-168.3, -80.8], [-181.5, -80], [-198.7, -78.1]], [[-215.9, -76.6], [-198.7, -78.1], [-192.2, -184.2]], [[-175.5, -184.6], [-181.5, -80]]];
+      { const sh=new THREE.Shape(CZ_LOT.map(([x,z])=>new THREE.Vector2(x,-z))); const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:0xa8946f,roughness:1})); m.rotation.x=-Math.PI/2; m.position.y=0.044; m.receiveShadow=true; group.add(m); } // grindvloer
+      { const aisM=new THREE.MeshStandardMaterial({color:0x9a8562,roughness:1,side:THREE.DoubleSide}); for(const P of CZ_AIS){ const Lp=[],Rp=[]; for(let i=0;i<P.length;i++){ const a=P[Math.max(0,i-1)], b=P[Math.min(P.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1, nx=-dz/l*2.4, nz=dx/l*2.4; Lp.push([P[i][0]+nx,0.047,P[i][1]+nz]); Rp.push([P[i][0]-nx,0.047,P[i][1]-nz]); } const o=new THREE.Mesh(ribbon(Lp,Rp),aisM); o.receiveShadow=true; group.add(o); } } // onverharde rijpaden
+      { const tG=new THREE.CylinderGeometry(.3,.45,10,6), cG=new THREE.IcosahedronGeometry(5.3,1), ti=new THREE.InstancedMesh(tG,tM,CZ_TREES.length), ci=new THREE.InstancedMesh(cG,cM,CZ_TREES.length), o=new THREE.Object3D();
+        CZ_TREES.forEach(([x,z],i)=>{ const h=9+((i*37)%5)*0.6; o.position.set(x,h/2,z); o.scale.set(1,h/10,1); o.rotation.set(0,0,0); o.updateMatrix(); ti.setMatrixAt(i,o.matrix); o.position.set(x,h+1.8,z); o.scale.set(1+((i*13)%4)*0.06,0.72,1+((i*7)%4)*0.06); o.rotation.y=i; o.updateMatrix(); ci.setMatrixAt(i,o.matrix); });
+        ti.castShadow=ci.castShadow=true; group.add(ti); group.add(ci); } // bomen op de OSM-posities
+      { const pts=[[-195.5,-160],[-195.8,-151],[-194.8,-128],[-176.2,-140],[-176.6,-118],[-165,-170],[-164.4,-100]]; for(const [x,z] of pts) car(x,z,Math.PI/2*0.02); } // een paar auto's onder de bomen (satelliet)
+      // bovenaan langs Suidwal St: asfalt met een rij auto's (satelliet: ca. 10)
+      pl(-183,-186.5,44,13,asph,0.048); for(let x=-200,n=0;n<10;x+=2.7,n++) car(x,-189.5,0);
       // hek langs het veld en onderaan
       const fM=new THREE.MeshStandardMaterial({color:0x8d918f,metalness:.6,roughness:.5});
       for(const [x,z,w,d] of [[W+41.8,(ZT+4+Z1+1)/2,0.06,(Z1+1)-(ZT+4)]]){ const f=new THREE.Mesh(new THREE.BoxGeometry(w,1.2,d),new THREE.MeshStandardMaterial({color:0x7f8583,metalness:.5,roughness:.5,transparent:true,opacity:.45})); f.position.set(x,0.6,z); group.add(f); }
       // weg langs de atletiekbaan: vakken aan beide kanten
-      { const x0=-213.5, x1=-208.5; for(let z=-170;z<=-84;z+=BW) line((x0+x1)/2,z,5,0.12); for(let z=-170;z<-84.1;z+=BW) if(rnd2()<0.55) car((x0+x1)/2,z+BW/2,Math.PI/2); pl((x0+x1)/2,-127,5,88,asph,0.046); } // oostkant: haaks
-      { const xc=-220.8; for(let z=-170;z<-84.1;z+=6){ const ok=!inPoly(xc-1.3,z,dcTrackPoly()) && !inPoly(xc-1.3,z+6,dcTrackPoly()); if(!ok) continue; pl(xc,z+3,2.6,6,asph,0.046); line(xc-1.3,z+3,0.12,6); line(xc,z,2.6,0.12); line(xc,z+6,2.6,0.12); if(rnd2()<0.6) car(xc,z+3,0); } } // westkant: langsparkeren, in de richting van de weg
+      { const x0=-213.5, x1=-208.5; for(let z=-170;z<=-84;z+=BW) line((x0+x1)/2,z,5,0.12); for(let z=-170;z<-84.1;z+=BW) if(rnd2()<0.12) car((x0+x1)/2,z+BW/2,Math.PI/2); pl((x0+x1)/2,-127,5,88,asph,0.046); } // oostkant: haaks
+      { const xc=-220.8; for(let z=-170;z<-84.1;z+=6){ const ok=!inPoly(xc-1.3,z,dcTrackPoly()) && !inPoly(xc-1.3,z+6,dcTrackPoly()); if(!ok) continue; pl(xc,z+3,2.6,6,asph,0.046); line(xc-1.3,z+3,0.12,6); line(xc,z,2.6,0.12); line(xc,z+6,2.6,0.12); if(rnd2()<0.15) car(xc,z+3,0); } } // westkant: langsparkeren, in de richting van de weg
     }
     // zandvlak voor de spelersbussen
     const pad=new THREE.Group(); pad.position.set(-88.5,0,-80); pad.rotation.y=0; group.add(pad); // iets verder van het stadion, nog steeds langs de weg
@@ -4821,13 +4817,20 @@ function addDCTrack(group){
     // Maties-tennisbanen achter de tribune: vier blokken van twee banen, schuin achter elkaar evenwijdig aan de baan (satelliet 9 dec, midden op v≈-109)
     { const hardM=new THREE.MeshStandardMaterial({color:0x3e4a55,roughness:.9}), lineW=M.white;
       const SWW=[[-296,-200.5],[-311.9,-199.1],[-333.9,-199.4],[-356.9,-201.5],[-379.5,-205.1]], okW=(u,v)=>{ const [x,z]=toG(u,v); for(let i=0;i<SWW.length-1;i++) if(segD(x,z,SWW[i],SWW[i+1])<4.5) return false; return free(u,v,1.5); };
-      for(let bu0 of [87,49,-1,-46]){ const bv=-109, W=34, Lg=36; let bu=bu0; const ok=b=>{ for(let t=0;t<=1.001;t+=0.1) for(const [u,v] of [[b+Lg/2,bv-W/2+W*t],[b-Lg/2,bv-W/2+W*t],[b-Lg/2+Lg*t,bv-W/2],[b-Lg/2+Lg*t,bv+W/2]]) if(!okW(u,v)) return false; return true; }; while(!ok(bu) && bu>bu0-3) bu-=0.5; if(!ok(bu)) continue;
+      for(let bu0 of [87,49,-1]){ const bv=-109, W=34, Lg=36; let bu=bu0; const ok=b=>{ for(let t=0;t<=1.001;t+=0.1) for(const [u,v] of [[b+Lg/2,bv-W/2+W*t],[b-Lg/2,bv-W/2+W*t],[b-Lg/2+Lg*t,bv-W/2],[b-Lg/2+Lg*t,bv+W/2]]) if(!okW(u,v)) return false; return true; }; while(!ok(bu) && bu>bu0-3) bu-=0.5; if(!ok(bu)) continue;
         flatUV(bu,bv,Lg,W,hardM,0.07);
         for(const cv of [bv-8.6,bv+8.6]){ const ln=(u,v,wu,wv)=>flatUV(u,v,wu,wv,lineW,0.075);
           for(const sv2 of [-5.485,5.485]) ln(bu,cv+sv2,23.77,0.08); for(const sv2 of [-4.115,4.115]) ln(bu,cv+sv2,23.77,0.06);
           for(const su of [-11.885,11.885]) ln(bu+su,cv,0.08,10.97); for(const su of [-6.4,6.4]) ln(bu+su,cv,0.06,8.23); ln(bu,cv,12.8,0.06);
           const a=L(bu,cv-6), b=L(bu,cv+6); vBeam(G,[a[0],0.95,a[1]],[b[0],0.95,b[1]],0.05,0.9,M.dark); }
         meshFence([[bu-Lg/2,bv-W/2],[bu+Lg/2,bv-W/2],[bu+Lg/2,bv+W/2],[bu-Lg/2,bv+W/2],[bu-Lg/2,bv-W/2]],3.0); }
+      { // Maties 11 dec: waar het model een vierde tennisblok had staat in het echt een witte tenthal met gewelfd, geribd dak (satelliet), ca. 24,5 x 42 m
+        const c0=[-33.94,18.87361], k=111320*Math.cos(c0[0]*Math.PI/180), P=[[-33.940338,18.868877],[-33.940286,18.869134],[-33.940649,18.869246],[-33.940713,18.869003]].map(([la,lo])=>{ const w=LL3D((lo-c0[1])*k,(la-c0[0])*111320), q=new THREE.Vector3(w[0],0,w[1]).applyMatrix4(G.matrix.clone().invert()); return [q.x,q.z]; });
+        const cx=P.reduce((a,p)=>a+p[0],0)/4, cz=P.reduce((a,p)=>a+p[1],0)/4, mx=(P[1][0]+P[2][0])/2-(P[0][0]+P[3][0])/2, mz=(P[1][1]+P[2][1])/2-(P[0][1]+P[3][1])/2, lx=(P[2][0]+P[3][0])/2-(P[0][0]+P[1][0])/2, lz=(P[2][1]+P[3][1])/2-(P[0][1]+P[3][1])/2*0-(P[0][1]+P[1][1])/2;
+        const wd=Math.hypot(mx,mz), ln=Math.hypot(lx,lz), gd=Math.atan2(-lz,lx), hw=wd/2, wall=3.2, rise=5.5, sh=new THREE.Shape(); sh.moveTo(-hw,0); sh.lineTo(-hw,wall); for(let i=0;i<=20;i++){ const t=i/20, x=-hw+wd*t; sh.lineTo(x, wall+rise*Math.sin(Math.PI*t)); } sh.lineTo(hw,0); sh.lineTo(-hw,0);
+        const hg=new THREE.ExtrudeGeometry(sh,{depth:ln,bevelEnabled:false}); hg.translate(0,0,-ln/2); const hall=new THREE.Mesh(hg,new THREE.MeshStandardMaterial({color:0xeceae4,roughness:.7})); hall.position.set(cx,0,cz); hall.rotation.y=gd+Math.PI/2; hall.castShadow=hall.receiveShadow=true; G.add(hall);
+        const ribM=new THREE.MeshStandardMaterial({color:0xb9b6ae,roughness:.7}); for(let i=0;i<=7;i++){ const rs=new THREE.Shape(); rs.moveTo(-hw-0.15,0); rs.lineTo(-hw-0.15,wall); for(let j=0;j<=20;j++){ const t=j/20; rs.lineTo(-hw+wd*t+(t-0.5)*0.3, wall+(rise+0.25)*Math.sin(Math.PI*t)); } rs.lineTo(hw+0.15,0); rs.lineTo(hw-0.15,0); for(let j=20;j>=0;j--){ const t=j/20; rs.lineTo(-hw+wd*t, wall+rise*Math.sin(Math.PI*t)-0.05); } rs.lineTo(-hw-0.15,0);
+          const rg=new THREE.ExtrudeGeometry(rs,{depth:0.4,bevelEnabled:false}); rg.translate(0,0,-ln/2+i*(ln-0.4)/7); const r=new THREE.Mesh(rg,ribM); r.position.copy(hall.position); r.rotation.y=hall.rotation.y; G.add(r); } }
     }
     // reclamebord MATIES achter het baanhek, gericht naar het plein
     { const c=L(68,-(FV+0.14)), bd=new THREE.Mesh(new THREE.PlaneGeometry(6.5,0.95),new THREE.MeshStandardMaterial({map:textTex('COETZENBURG',1024,148,'#6e0c2c','#ffffff','800 104px "Barlow Condensed", Inter, sans-serif'),side:THREE.DoubleSide})); // bordeaux spandoek op het spijlenhek (Street View mei 2026)

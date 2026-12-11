@@ -4626,12 +4626,13 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
   const wallMat=(t,h)=>new THREE.MeshStandardMaterial({map:tex(t,1/1.9,1/0.6),roughness:.95});
   D.b.forEach(([h,P,col,id])=>{ const Q=LLp(P);
     if(id===918011287||id===918011288){ // hoofdingang (Street View dec 2014): rode baksteen, ca. 2,8 m, platte saliegroene dakplaat met overstek
-      prism(Q,0,h,[roofM('#7f8f6e'),wallMat(RED)]); return; }
+      prism(Q,0,h,[roofM('#7f8f6e'),wallMat(RED)]);
+      return; }
     if(id===1305942078){ prism(Q,0,h,[new THREE.MeshStandardMaterial({color:0x9a958c,roughness:.9}),BW]); return; } // kassagebouw NO-hoek: zoals de goedgekeurde versie (Jurre 11 dec)
     prism(Q,0,h,[roofM(col),BW]); });
   // hekken (2 m draadhek met palen) en muren (2 m steen) precies op de OSM-lijnen
-  const fT=canvasTex(64,64,g=>{ g.clearRect(0,0,64,64); g.fillStyle='#3e5246'; g.fillRect(0,0,64,5); g.fillRect(0,0,4,64); g.fillRect(0,30,64,3); g.fillRect(30,0,3,64); }); fT.wrapS=fT.wrapT=THREE.RepeatWrapping;
-  const fM=new THREE.MeshStandardMaterial({map:fT,transparent:true,alphaTest:.12,side:dbl,roughness:.6,metalness:.3}), postM=new THREE.MeshStandardMaterial({color:0x34463b,metalness:.5,roughness:.5});
+  const fT=canvasTex(64,64,g=>{ g.clearRect(0,0,64,64); g.fillStyle='#9aa39d'; g.fillRect(0,0,64,5); g.fillRect(0,0,4,64); g.fillRect(0,30,64,3); g.fillRect(30,0,3,64); }); fT.wrapS=fT.wrapT=THREE.RepeatWrapping;
+  const fM=new THREE.MeshStandardMaterial({map:fT,transparent:true,alphaTest:.12,side:dbl,roughness:.6,metalness:.3}), postM=new THREE.MeshStandardMaterial({color:0x3a3e3b,metalness:.5,roughness:.5});
   const wM=new THREE.MeshStandardMaterial({color:0x8a7d6b,roughness:.95}), gM=new THREE.MeshStandardMaterial({color:0x2f5a3c,metalness:.4,roughness:.5});
   const fence=(P,h,m)=>{ const pts=LLp(P), pos=[],tc=[],idx=[], posts=[]; let s=0,n=0;
     for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<0.01) continue;
@@ -4654,7 +4655,8 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
   D.w.forEach(([id,P])=>id===1305942065||id===1305942066 ? wall2(P,2.0,0.45,true) : wall2(P,2.0,0.25,false));
   D.g.forEach(P=>vPalisade(O,LLp(P),2.0,'#1f2321')); // zwart stalen hek tussen de ingangsgebouwen
   // bomen die op de kaart staan (niet op wegen of paden)
-  if(D.t.length) vTrees(O,D.t.map(czLL),0.9);
+  if(D.t.length){ vTrees(O,D.t.map(czLL),0.9); // kroonkleur lichter groen zoals op Street View (apr 2024: oostkant en zuidkant)
+    const C=O.children.filter(o=>o.isInstancedMesh&&o.geometry.type==='IcosahedronGeometry').pop(), col=new THREE.Color(); if(C&&C.instanceColor){ C.material=C.material.clone(); C.material.color.set(0xffffff); for(let i=0;i<C.count;i++){ col.setHSL(0.25+0.04*((i*13)%5)/5,0.45,0.36+0.07*((i*7)%3)/3); C.setColorAt(i,col); } C.instanceColor.needsUpdate=true; } }
   return O; }
 function addDCTrack(group){
   const c0=[-33.94,18.87361], k=111320*Math.cos(c0[0]*Math.PI/180), c=DC_TRACK.c, oe=(c[1]-c0[1])*k, on=(c[0]-c0[0])*111320;

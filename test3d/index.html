@@ -4626,13 +4626,8 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
   const wallMat=(t,h)=>new THREE.MeshStandardMaterial({map:tex(t,1/1.9,1/0.6),roughness:.95});
   D.b.forEach(([h,P,col,id])=>{ const Q=LLp(P);
     if(id===918011287||id===918011288){ // hoofdingang (Street View dec 2014): rode baksteen, ca. 2,8 m, platte saliegroene dakplaat met overstek
-      prism(Q,0,2.8,[roofM('#7f8f6e'),wallMat(RED)]); prism(grow(Q,0.45),2.8,0.28,roofM('#8fa07c')); return; }
-    if(id===1305942078){ // kassagebouw MATIES ATHLETICS (Street View apr 2024): geelbakstenen, rode dakrand, bord op de oostgevel aan de inrit
-      prism(Q,0,3.6,[roofM(col),wallMat(YEL)]); prism(grow(Q,0.15),3.6,0.35,new THREE.MeshStandardMaterial({color:0x9b2d22,roughness:.7}));
-      let bi=0,bx=-1e9; for(let i=0;i<Q.length-1;i++){ const mx=(Q[i][0]+Q[i+1][0])/2; if(Math.hypot(Q[i+1][0]-Q[i][0],Q[i+1][1]-Q[i][1])>4 && mx>bx){ bx=mx; bi=i; } } // langste gevel aan de oostkant
-      const a=Q[bi], b=Q[bi+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]), nx=(b[1]-a[1])/L, nz=-(b[0]-a[0])/L, s=(nx>0?1:-1);
-      const st=canvasTex(512,96,g=>{ g.fillStyle='#f4f1ea'; g.fillRect(0,0,512,96); g.fillStyle='#6e0c2c'; g.font='bold 54px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('MATIES ATHLETICS',256,50); });
-      const sg=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(5,L*0.6),0.95),new THREE.MeshStandardMaterial({map:st,roughness:.8})); sg.position.set((a[0]+b[0])/2+nx*s*0.06,2.7,(a[1]+b[1])/2+nz*s*0.06); sg.rotation.y=Math.atan2(nx*s,nz*s); O.add(sg); return; }
+      prism(Q,0,h,[roofM('#7f8f6e'),wallMat(RED)]); return; }
+    if(id===1305942078){ prism(Q,0,h,[new THREE.MeshStandardMaterial({color:0x9a958c,roughness:.9}),BW]); return; } // kassagebouw NO-hoek: zoals de goedgekeurde versie (Jurre 11 dec)
     prism(Q,0,h,[roofM(col),BW]); });
   // hekken (2 m draadhek met palen) en muren (2 m steen) precies op de OSM-lijnen
   const fT=canvasTex(64,64,g=>{ g.clearRect(0,0,64,64); g.fillStyle='#3e5246'; g.fillRect(0,0,64,5); g.fillRect(0,0,4,64); g.fillRect(0,30,64,3); g.fillRect(30,0,3,64); }); fT.wrapS=fT.wrapT=THREE.RepeatWrapping;
@@ -4654,9 +4649,9 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
   const wall2=(P,h,t,stone)=>{ const pts=LLp(P); for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<0.05) continue;
     const m=stone? new THREE.MeshStandardMaterial({map:tex(stoneT,(d+t)/2.4,h/1.2),roughness:.95}) : plM; const w=new THREE.Mesh(new THREE.BoxGeometry(d+t,h,t),m); const ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
     w.position.set((a[0]+b[0])/2,h/2,(a[1]+b[1])/2); w.rotation.y=ry; w.castShadow=w.receiveShadow=true; O.add(w);
-    const c=new THREE.Mesh(new THREE.BoxGeometry(d+t+0.06,0.08,t+0.1),capM); c.position.set(w.position.x,h+0.04,w.position.z); c.rotation.y=ry; O.add(c); } };
-  D.f.forEach(([id,P])=>id===1305942064 ? vPalisade(O,LLp(P),2.0,'#1f2321') : fence(P,2.0,fM)); // NO-hoek: zwart spijlenhek (Street View apr 2024)
-  D.w.forEach(([id,P])=>id===1305942065||id===1305942066 ? wall2(P,1.75,0.55,true) : wall2(P,2.0,0.25,false));
+    const c=new THREE.Mesh(new THREE.BoxGeometry(d+t,0.08,t),capM); c.position.set(w.position.x,h+0.04,w.position.z); c.rotation.y=ry; O.add(c); } };
+  D.f.forEach(([id,P])=>fence(P,2.0,fM)); // NO-hoek: draadhek zoals de goedgekeurde versie (Jurre 11 dec)
+  D.w.forEach(([id,P])=>id===1305942065||id===1305942066 ? wall2(P,2.0,0.45,true) : wall2(P,2.0,0.25,false));
   D.g.forEach(P=>vPalisade(O,LLp(P),2.0,'#1f2321')); // zwart stalen hek tussen de ingangsgebouwen
   // bomen die op de kaart staan (niet op wegen of paden)
   if(D.t.length) vTrees(O,D.t.map(czLL),0.9);

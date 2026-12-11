@@ -3094,16 +3094,19 @@ async function gtApply(){ const V=window.__SFC_VENUE(), want=V.id==='coetzenburg
   if(!want){ if(GT&&GT.on){ GT.on=false; GT.tiles.group.visible=false; gtShowModel(true); } gtAttr(); return; }
   if(!GT){ GT={on:false,y:-140,cal:0,frame:null};
     try{ const lib=await gtLoadLib(); const tiles=new lib.TilesRenderer();
-      tiles.registerPlugin(new lib.GoogleCloudAuthPlugin({apiToken:gtKey(),autoRefreshToken:true}));
+      // a Google key (starts with AIza) goes straight to Google; any other key is a free Cesium ion token, which serves the same Google 3D tiles (asset 2275207)
+      if(/^AIza/.test(gtKey())) tiles.registerPlugin(new lib.GoogleCloudAuthPlugin({apiToken:gtKey(),autoRefreshToken:true}));
+      else tiles.registerPlugin(new lib.CesiumIonAuthPlugin({apiToken:gtKey(),assetId:'2275207',autoRefreshToken:true}));
       tiles.registerPlugin(new lib.GLTFExtensionsPlugin({dracoLoader:new lib.DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/')}));
       tiles.registerPlugin(new lib.TileCompressionPlugin()); tiles.registerPlugin(new lib.TilesFadePlugin());
-      tiles.addEventListener('load-model',({scene:s})=>s.traverse(o=>{ if(o.material){ o.material.toneMapped=false; o.material.fog=false; } o.castShadow=false; o.receiveShadow=false; }));
-      tiles.addEventListener('load-error',e=>{ const msg=String(e&&e.error&&e.error.message||e&&e.error||''); console.warn('Google 3D tiles:',msg); if(/GoogleCloudAuth|\b4\d\d\b|key|denied|quota/i.test(msg)&&!GT.on2&&!GT.failed){ gtFail(msg); } });
+      tiles.addEventListener('load-model',({scene:s})=>{ if(!GT.shown&&GT.on){ GT.shown=true; gtShowModel(false); } s.traverse(o=>{ if(o.material){ o.material.toneMapped=false; o.material.fog=false; } o.castShadow=false; o.receiveShadow=false; }); });
+      tiles.addEventListener('load-error',e=>{ const msg=String(e&&e.error&&e.error.message||e&&e.error||''); console.warn('Google 3D tiles:',msg); if(/GoogleCloudAuth|Cesium|fetch|\b4\d\d\b|key|denied|quota/i.test(msg)&&!GT.shown&&!GT.failed){ gtFail(msg); } });
       tiles.addEventListener('load-tile-set',()=>{ GT.on2=true; });
       GT.tiles=tiles; GT.lib=lib; scene.add(tiles.group);
     }catch(e){ console.warn('Google 3D tiles not available',e); GT.failed=true; return; } }
   if(GT.failed) return;
-  GT.frame=gtFrame(); GT.on=true; GT.tiles.group.visible=true; gtMatrix(); gtShowModel(false); gtAttr(); }
+  GT.frame=gtFrame(); GT.on=true; GT.tiles.group.visible=true; gtMatrix(); if(GT.shown) gtShowModel(false); gtAttr();
+  setTimeout(()=>{ if(GT&&GT.on&&!GT.shown&&!GT.failed) gtFail('timeout'); },25000); }
 function gtFail(msg){ if(!GT) return; GT.failed=true; GT.on=false; GT.tiles.group.visible=false; setTimeout(()=>{ try{ GT.tiles.dispose(); }catch(e){} },0); gtShowModel(true); gtAttr();
   const el=container&&container.querySelector('.v3help'); if(el) el.insertAdjacentHTML('afterbegin','<div style="color:#b00020;font-weight:700">Google 3D could not be loaded (key or quota). Showing the drawn model instead.</div>'); }
 // hand-built model hidden while Google 3D is shown (markers, routes, zones stay)

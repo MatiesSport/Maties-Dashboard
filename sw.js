@@ -58,7 +58,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin === self.location.origin) {
     if (u.href.split(/[?#]/)[0] === HOME || u.href.split(/[?#]/)[0] === HOME + 'index.html') { e.respondWith(pageFirst(req)); return; }
-    if (u.pathname.includes('/icons/') || u.pathname.endsWith('.webmanifest') || u.pathname.endsWith('tiles3d.min.js')) { e.respondWith(cacheFirst(req, LIB)); return; }
+    if (u.pathname.includes('/icons/') || u.pathname.endsWith('.webmanifest')) { e.respondWith(cacheFirst(req, LIB)); return; }
     return;
   }
   if ((u.hostname === 'cdn.jsdelivr.net' || u.hostname === 'unpkg.com') && u.pathname.includes('three@0.170.0')) { e.respondWith(cacheFirst(req, LIB)); return; }

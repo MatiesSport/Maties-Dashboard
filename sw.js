@@ -3,11 +3,11 @@
 //   (or when the network takes longer than 8 seconds), so "refresh to see changes" keeps working.
 // - three.js (3D), fonts and icons are kept on the device. (The offline street map is inside the page itself.)
 // - Live data (Supabase) and the Esri aerial photo are never stored by this file.
-const V = 'v1';
+const V = 'v2';
 const PAGE = 'ms-page-' + V, LIB = 'ms-lib-' + V;
 const LIBS = [
-  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js',
-  'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js'
+  'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js',
+  'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js'
 ];
 const HOME = new URL('./', self.location).href;
 
@@ -58,10 +58,10 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin === self.location.origin) {
     if (u.href.split(/[?#]/)[0] === HOME || u.href.split(/[?#]/)[0] === HOME + 'index.html') { e.respondWith(pageFirst(req)); return; }
-    if (u.pathname.includes('/icons/') || u.pathname.endsWith('.webmanifest')) { e.respondWith(cacheFirst(req, LIB)); return; }
+    if (u.pathname.includes('/icons/') || u.pathname.endsWith('.webmanifest') || u.pathname.endsWith('tiles3d.min.js')) { e.respondWith(cacheFirst(req, LIB)); return; }
     return;
   }
-  if ((u.hostname === 'cdn.jsdelivr.net' || u.hostname === 'unpkg.com') && u.pathname.includes('three@0.160.0')) { e.respondWith(cacheFirst(req, LIB)); return; }
+  if ((u.hostname === 'cdn.jsdelivr.net' || u.hostname === 'unpkg.com') && u.pathname.includes('three@0.170.0')) { e.respondWith(cacheFirst(req, LIB)); return; }
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') { e.respondWith(cacheFirst(req, LIB)); return; }
   // everything else (Supabase data, Esri aerial photo, OpenStreetMap online): straight to the internet
 });

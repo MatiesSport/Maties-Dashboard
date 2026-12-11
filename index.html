@@ -3034,11 +3034,11 @@ menuTick(); setInterval(menuTick,1000);
 </script>
 
 <script type="module">
-// three.js 0.160.0 (pinned). Loaded from jsDelivr; if that CDN is down or blocked, from unpkg instead.
+// three.js 0.170.0 (pinned; 0.170 is needed for the Google 3D tiles library). Loaded from jsDelivr; if that CDN is down or blocked, from unpkg instead.
 // No import map, so it also works on older iPhones (iOS 15+).
-const THREE_CDNS=['https://cdn.jsdelivr.net/npm/three@0.160.0/','https://unpkg.com/three@0.160.0/'];
+const THREE_CDNS=['https://cdn.jsdelivr.net/npm/three@0.170.0/','https://unpkg.com/three@0.170.0/'];
 // Security: the 3D library is only used if it is exactly the known file (sha256), so a hacked CDN cannot inject code.
-const THREE_SHA={three:'PmkKx9GAsKrfCJG+o57sZD4p4tPnXJmxholRhmX2m6Y=', orbit:'WkSp6GoqD7EZM+7Wm8LNM8dqSWhUwa7W7Xdu+ofXsGQ='};
+const THREE_SHA={three:'CP11RdE9LH+2WraRUwqALa/v1jhZZQGFTyZ9D7E8Oec=', orbit:'gO+q3qT4pjamX7C9CL/vYvPZOgu5Ti51APIxdsXAf04='};
 async function fetchChecked(url,sha){ const r=await fetch(url); if(!r.ok) throw new Error('HTTP '+r.status); const buf=await r.arrayBuffer();
   const h=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',buf)))); if(h!==sha) throw new Error('3D library does not match the known version: '+url);
   return new TextDecoder().decode(buf); }
@@ -3048,11 +3048,78 @@ async function loadThree(){ let last;
     const tUrl=URL.createObjectURL(new Blob([tSrc],{type:'text/javascript'})); const T=await import(tUrl);
     const src=(await fetchChecked(base+'examples/jsm/controls/OrbitControls.js',THREE_SHA.orbit)).replace(/from\s*['"]three['"]/g,"from '"+tUrl+"'");
     const O=await import(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
-    return [T,O.OrbitControls];
+    return [T,O.OrbitControls,tUrl];
   }catch(e){ last=e; console.warn('three.js not loaded from '+base,e); } }
   const th=document.getElementById('three'); if(th) th.innerHTML='<div class="v3err">The 3D view could not be loaded (no connection to the 3D library). Check your internet connection and refresh the page. The map still works.</div>';
   throw last; }
-const [THREE, OrbitControls] = await loadThree();
+const [THREE, OrbitControls, THREE_URL] = await loadThree();
+
+// ===== Google Photorealistic 3D Tiles for Coetzenburg (Jurre 11 dec) =====
+// With a Google Maps API key, Coetzenburg shows Google's real 3D city model instead of the hand-built model.
+// Without a key (or if Google refuses) the hand-built model stays, exactly as before.
+// The key is restricted in Google Cloud to matiessport.github.io, so it is safe to have in this public page.
+const GOOGLE_TILES_KEY = '';
+const gtKey = () => (localStorage.getItem('ms-google-3d-key') || GOOGLE_TILES_KEY || '').trim();
+let GT = null; // {tiles, lib, on, failed, y, cal}
+async function gtLoadLib(){
+  const r=await fetch('tiles3d.min.js'); if(!r.ok) throw new Error('tiles3d.min.js HTTP '+r.status);
+  const src=(await r.text()).replace(/from\s*['"]three['"]/g,"from '"+THREE_URL+"'");
+  return import(URL.createObjectURL(new Blob([src],{type:'text/javascript'}))); }
+// ECEF (Earth-centred) -> local east/north/up metres around a reference point (WGS84)
+function gtEnu(lat0,lon0){ const a=6378137, f=1/298.257223563, e2=f*(2-f), φ=lat0*Math.PI/180, λ=lon0*Math.PI/180;
+  const ecef=(lat,lon,h)=>{ const p=lat*Math.PI/180, l=lon*Math.PI/180, N=a/Math.sqrt(1-e2*Math.sin(p)**2); return [(N+h)*Math.cos(p)*Math.cos(l),(N+h)*Math.cos(p)*Math.sin(l),(N*(1-e2)+h)*Math.sin(p)]; };
+  const P0=ecef(lat0,lon0,0), E=[-Math.sin(λ),Math.cos(λ),0], Nn=[-Math.sin(φ)*Math.cos(λ),-Math.sin(φ)*Math.sin(λ),Math.cos(φ)], U=[Math.cos(φ)*Math.cos(λ),Math.cos(φ)*Math.sin(λ),Math.sin(φ)];
+  const toEnu=(lat,lon,h=0)=>{ const q=ecef(lat,lon,h), d=[q[0]-P0[0],q[1]-P0[1],q[2]-P0[2]]; return [E[0]*d[0]+E[1]*d[1]+E[2]*d[2], Nn[0]*d[0]+Nn[1]*d[1]+Nn[2]*d[2], U[0]*d[0]+U[1]*d[1]+U[2]*d[2]]; };
+  const m=new THREE.Matrix4().set(E[0],E[1],E[2],0, Nn[0],Nn[1],Nn[2],0, U[0],U[1],U[2],0, 0,0,0,1); m.multiply(new THREE.Matrix4().makeTranslation(-P0[0],-P0[1],-P0[2]));
+  return {m,toEnu}; }
+// local east/north -> this 3D world (same mapping the markers use: LL3D), fitted as one straight (affine) mapping around Coetzenburg
+function gtFrame(){ const V=window.__SFC_VENUE(), c=V.center, enu=gtEnu(c[0],c[1]), k=111320*Math.cos(-33.94*Math.PI/180);
+  const rows=[], X=[], Z=[];
+  for(let i=-4;i<=4;i++) for(let j=-4;j<=4;j++){ const lat=c[0]+i*0.0008, lon=c[1]+j*0.0009; const [e,n]=enu.toEnu(lat,lon); const [x,z]=LL3D((lon-18.87361)*k,(lat+33.94)*111320); rows.push([e,n,1]); X.push(x); Z.push(z); }
+  const solve=(b)=>{ const A=[[0,0,0],[0,0,0],[0,0,0]], y=[0,0,0]; rows.forEach((r,t)=>{ for(let p=0;p<3;p++){ y[p]+=r[p]*b[t]; for(let q=0;q<3;q++) A[p][q]+=r[p]*r[q]; } });
+    const M=new THREE.Matrix3().set(...A[0],...A[1],...A[2]).invert().elements; // column-major
+    return [0,1,2].map(p=>M[p]*y[0]+M[p+3]*y[1]+M[p+6]*y[2]); };
+  const [a,b,cx]=solve(X), [d,f,cz]=solve(Z), s=Math.sqrt(Math.abs(a*f-b*d)); // heights scaled like the ground plan
+  return {enu, a,b,cx,d,f,cz,s}; }
+function gtMatrix(){ const F=GT.frame; stadium.updateMatrixWorld(true);
+  const L=new THREE.Matrix4().set(F.a,F.b,0,F.cx, 0,0,F.s,GT.y, F.d,F.f,0,F.cz, 0,0,0,1);
+  const M=new THREE.Matrix4().copy(stadium.matrixWorld).multiply(L).multiply(F.enu.m);
+  GT.tiles.group.matrixAutoUpdate=false; GT.tiles.group.matrix.copy(M); GT.tiles.group.matrixWorldNeedsUpdate=true; }
+function gtAttr(){ let el=container&&container.querySelector('.gtAttr'); if(!el&&container){ el=document.createElement('div'); el.className='gtAttr'; el.style.cssText='position:absolute;right:62px;bottom:8px;z-index:5;background:rgba(255,255,255,.85);border-radius:6px;padding:3px 8px;font:11px/1.3 Arial,sans-serif;color:#333;max-width:55%;pointer-events:none'; container.appendChild(el); }
+  if(!el) return; if(!GT||!GT.on){ el.style.display='none'; return; } el.style.display='block';
+  const t=(GT.tiles.getAttributions?GT.tiles.getAttributions():[]).filter(a=>a.type==='string').map(a=>a.value).join('; ');
+  el.innerHTML='<b style="font-size:12px;letter-spacing:.2px">Google</b> · 3D map data ©Google'+(t?' · '+esc3(t):''); }
+const esc3=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function gtApply(){ const V=window.__SFC_VENUE(), want=V.id==='coetzenburg' && !!gtKey() && !(GT&&GT.failed);
+  if(!want){ if(GT&&GT.on){ GT.on=false; GT.tiles.group.visible=false; gtShowModel(true); } gtAttr(); return; }
+  if(!GT){ GT={on:false,y:-140,cal:0,frame:null};
+    try{ const lib=await gtLoadLib(); const tiles=new lib.TilesRenderer();
+      tiles.registerPlugin(new lib.GoogleCloudAuthPlugin({apiToken:gtKey(),autoRefreshToken:true}));
+      tiles.registerPlugin(new lib.GLTFExtensionsPlugin({dracoLoader:new lib.DRACOLoader().setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/')}));
+      tiles.registerPlugin(new lib.TileCompressionPlugin()); tiles.registerPlugin(new lib.TilesFadePlugin());
+      tiles.addEventListener('load-model',({scene:s})=>s.traverse(o=>{ if(o.material){ o.material.toneMapped=false; o.material.fog=false; } o.castShadow=false; o.receiveShadow=false; }));
+      tiles.addEventListener('load-error',e=>{ const msg=String(e&&e.error&&e.error.message||e&&e.error||''); console.warn('Google 3D tiles:',msg); if(/GoogleCloudAuth|\b4\d\d\b|key|denied|quota/i.test(msg)&&!GT.on2&&!GT.failed){ gtFail(msg); } });
+      tiles.addEventListener('load-tile-set',()=>{ GT.on2=true; });
+      GT.tiles=tiles; GT.lib=lib; scene.add(tiles.group);
+    }catch(e){ console.warn('Google 3D tiles not available',e); GT.failed=true; return; } }
+  if(GT.failed) return;
+  GT.frame=gtFrame(); GT.on=true; GT.tiles.group.visible=true; gtMatrix(); gtShowModel(false); gtAttr(); }
+function gtFail(msg){ if(!GT) return; GT.failed=true; GT.on=false; GT.tiles.group.visible=false; setTimeout(()=>{ try{ GT.tiles.dispose(); }catch(e){} },0); gtShowModel(true); gtAttr();
+  const el=container&&container.querySelector('.v3help'); if(el) el.insertAdjacentHTML('afterbegin','<div style="color:#b00020;font-weight:700">Google 3D could not be loaded (key or quota). Showing the drawn model instead.</div>'); }
+// hand-built model hidden while Google 3D is shown (markers, routes, zones stay)
+function gtShowModel(v){ if(stadium) stadium.visible=v; if(scenery) scenery.visible=v; if(groundPlane) groundPlane.visible=v;
+  if(v){ if(scene.userData.fogSaved){ scene.userData.fog=scene.userData.fogSaved; scene.userData.fogSaved=null; } camera.far=2500; }
+  else { if(!scene.userData.fogSaved) scene.userData.fogSaved=scene.userData.fog||[350,900]; scene.userData.fog=[1e6,2e6]; scene.fog.near=1e6; scene.fog.far=2e6; camera.far=20000; }
+  camera.updateProjectionMatrix(); }
+const _gtRay=new THREE.Raycaster();
+function gtTick(){ if(!GT||!GT.on) return;
+  gtMatrix(); camera.updateMatrixWorld(); GT.tiles.setCamera(camera); GT.tiles.setResolutionFromRenderer(camera,renderer); GT.tiles.update();
+  // height: put Google's ground at the track centre on height 0 of this world (checked again while finer tiles arrive)
+  if(++GT.cal%30===0 && GT.cal<3600){ const c=llToWorld(window.__SFC_VENUE().center); _gtRay.set(new THREE.Vector3(c.x,400,c.z),new THREE.Vector3(0,-1,0));
+    const h=_gtRay.intersectObject(GT.tiles.group,true)[0]; if(h && Math.abs(h.point.y)>0.03){ GT.y-=h.point.y; gtMatrix(); } }
+  if(GT.cal%60===0) gtAttr(); }
+window.__GT=()=>GT;
+
 
 let inited=false, running=false, renderer, scene, camera, controls, container;
 let stadium, markerGroup, routeGroup, pickables=[], onPick=null, curState, curVisible, highlightId=null;
@@ -5873,6 +5940,7 @@ function buildStadium(){
     scene.traverse(o=>{ if(o.isDirectionalLight){ const r=V.id==='dhl'?200:(custom?150:125); Object.assign(o.shadow.camera,{left:-r,right:r,top:r,bottom:-r,far:r*2+250}); o.shadow.camera.updateProjectionMatrix(); } }); }
   colCache=null; bakeStatic(stadium);
   stadium.rotation.y = -V.rot*Math.PI/180; stadium.updateMatrixWorld(true); placeNorth(naR,naY);
+  gtApply();
   const rs=document.getElementById('rotSlider'); if(rs){ rs.value=V.rot; document.getElementById('rotLbl').textContent=V.rot+'°'; }
 }
 
@@ -6011,7 +6079,7 @@ function buildMarkers(){
     m.rotation.x=-Math.PI/2; m.position.y=0.2; routeGroup.add(m);
   }
   scene.add(markerGroup); scene.add(routeGroup);
-  if(builtVenue!==window.__SFC_VENUE().id){ const nv=window.__SFC_VENUE(); if(stadium && builtWorld && builtWorld===worldId(nv)) builtVenue=nv.id; else buildStadium(); if(window.__v3reset) window.__v3reset(); } // ander stadion: camera naar het overzicht (Jurre 8 dec); zelfde 3D-wereld (Danie Craven/Coetzenburg) niet opnieuw bouwen
+  if(builtVenue!==window.__SFC_VENUE().id){ const nv=window.__SFC_VENUE(); if(stadium && builtWorld && builtWorld===worldId(nv)){ builtVenue=nv.id; gtApply(); } else buildStadium(); if(window.__v3reset) window.__v3reset(); } // ander stadion: camera naar het overzicht (Jurre 8 dec); zelfde 3D-wereld (Danie Craven/Coetzenburg) niet opnieuw bouwen
   buildFlow3D();
 }
 
@@ -6274,6 +6342,7 @@ function loop(){
   } else { controls.update(); keepAbove(); const fb=scene.userData.fog; if(fb){ const d=Math.max(0,camera.position.distanceTo(controls.target)-150); scene.fog.near=fb[0]+d; scene.fog.far=fb[1]+d*1.5; } } // nevel schuift mee met de afstand: ver uitzoomen maakt het stadion niet wit (Jurre 2 dec)
   // labels alleen tonen als je dichtbij bent (of bij de geselecteerde post), anders wordt het een onleesbare wolk
   { const sig=(stadium?stadium.uuid+stadium.rotation.y:'')+'|'+(markerGroup?markerGroup.uuid+markerGroup.children.length:''); if(sig!==shadowSig||edit3D){ shadowSig=sig; renderer.shadowMap.needsUpdate=true; } }
+  gtTick();
   renderer.render(scene,camera);
 }
 

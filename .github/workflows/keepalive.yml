@@ -59,7 +59,7 @@ jobs:
       - name: 3D library reachable (warning only, there is a backup CDN)
         run: |
           ok=0
-          for u in https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js https://unpkg.com/three@0.160.0/build/three.module.min.js; do
+          for u in https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js https://unpkg.com/three@0.170.0/build/three.module.min.js; do
             if curl -sfI -L --max-time 30 "$u" >/dev/null; then echo "OK  $u"; ok=$((ok+1)); else echo "::warning::Not reachable: $u"; fi
           done
           [ $ok -gt 0 ] || { echo "::error::Neither CDN delivers three.js: the 3D view will not load."; exit 1; }

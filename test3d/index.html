@@ -4628,7 +4628,7 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     if(id===918011287||id===918011288){ // hoofdingang (Street View dec 2014): rode baksteen, ca. 2,8 m, platte saliegroene dakplaat met overstek
       prism(Q,0,h,[roofM('#7f8f6e'),wallMat(RED)]);
       return; }
-    if(id===1305942078){ prism(Q,0,h,[new THREE.MeshStandardMaterial({color:0x9a958c,roughness:.9}),BW]); return; } // kassagebouw NO-hoek: zoals de goedgekeurde versie (Jurre 11 dec)
+    if(id===1305942078){ prism(Q,0,h,[new THREE.MeshStandardMaterial({color:0x9a958c,roughness:.9}),wallMat(YEL)]); return; } // kassagebouw NO-hoek: zoals de goedgekeurde versie (Jurre 11 dec)
     prism(Q,0,h,[roofM(col),BW]); });
   // hekken (2 m draadhek met palen) en muren (2 m steen) precies op de OSM-lijnen
   const fT=canvasTex(64,64,g=>{ g.clearRect(0,0,64,64); g.fillStyle='#9aa39d'; g.fillRect(0,0,64,5); g.fillRect(0,0,4,64); g.fillRect(0,30,64,3); g.fillRect(30,0,3,64); }); fT.wrapS=fT.wrapT=THREE.RepeatWrapping;
@@ -4645,19 +4645,20 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
   const wall=(P,h=2,t=0.45)=>{ const pts=LLp(P); for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<0.05) continue;
     const w=new THREE.Mesh(new THREE.BoxGeometry(d+t,h,t),wM); w.position.set((a[0]+b[0])/2,h/2,(a[1]+b[1])/2); w.rotation.y=Math.atan2(-(b[1]-a[1]),b[0]-a[0]); w.castShadow=w.receiveShadow=true; O.add(w); } };
   // noordmuur langs Suidwal St: ronde veldstenen met een betonnen deklaag (Street View okt 2009 / dec 2014); andere muren gepleisterd
-  const stoneT=canvasTex(256,128,g=>{ g.fillStyle='#a69c8d'; g.fillRect(0,0,256,128); // Street View okt 2009: afgeronde rivierstenen (crème, grijs, bruin) in teruggelegde voegen, liggend en staand door elkaar
-    const cs=['#e6dccb','#cfc4b2','#bfb3a0','#f0e6d4','#b8aa94','#dad0be','#ab9f8d','#ddcfb3']; let s=7; const rnd=()=>((s=(s*16807)%2147483647)/2147483647);
-    for(let row=0;row<9;row++) for(let x=-10;x<266;){ const w=12+rnd()*16, h=10+rnd()*6, y=row*14.5+4+rnd()*3, cx=x+w/2; for(const dx of [0,256,-256]){ const X=cx+dx; if(X<-20||X>276) continue;
-        g.fillStyle=cs[Math.floor(rnd()*cs.length)]; g.beginPath(); g.ellipse(X,y,w/2,h/2,(rnd()-0.5)*0.5,0,Math.PI*2); g.fill();
-        g.fillStyle='rgba(255,255,255,.18)'; g.beginPath(); g.ellipse(X-w*0.12,y-h*0.15,w*0.28,h*0.22,0,0,Math.PI*2); g.fill();
-        g.strokeStyle='rgba(70,62,52,.5)'; g.lineWidth=1.4; g.beginPath(); g.ellipse(X,y,w/2,h/2,0,0,Math.PI*2); g.stroke(); } x+=w+1.5+rnd()*2; } });
+  const stoneT=canvasTex(256,128,g=>{ g.fillStyle='#5d5953'; g.fillRect(0,0,256,128); // foto's Jurre 12 dec: donkergrijze breuksteen, hoekig, smalle donkere voegen
+    const cs=['#8e8a84','#7c7872','#9c968e','#6f6b65','#a6a199','#86817a','#958d83','#78736c']; let s=7; const rnd=()=>((s=(s*16807)%2147483647)/2147483647);
+    for(let row=0;row<8;row++) for(let x=-10;x<266;){ const w=14+rnd()*20, h=12+rnd()*5, y=row*16+2+rnd()*2; for(const dx of [0,256,-256]){ const X=x+dx; if(X<-40||X>290) continue;
+        g.fillStyle=cs[Math.floor(rnd()*cs.length)]; g.beginPath(); g.moveTo(X+rnd()*3,y+rnd()*3); g.lineTo(X+w-rnd()*3,y+rnd()*2); g.lineTo(X+w-rnd()*2,y+h-rnd()*3); g.lineTo(X+rnd()*2,y+h-rnd()*2); g.closePath(); g.fill();
+        g.fillStyle='rgba(255,255,255,.08)'; g.fillRect(X+3,y+2,w*0.5,2); } x+=w+1.2+rnd()*1.5; } });
   stoneT.wrapS=stoneT.wrapT=THREE.RepeatWrapping;
   const capM=new THREE.MeshStandardMaterial({color:0xc9c2b4,roughness:.9}), plM=new THREE.MeshStandardMaterial({color:0xd8d0c0,roughness:.95});
   const wall2=(P,h,t,stone)=>{ const pts=LLp(P); for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<0.05) continue;
     const m=stone? new THREE.MeshStandardMaterial({map:tex(stoneT,(d+t)/3.2,h/1.9),roughness:.95}) : plM; const w=new THREE.Mesh(new THREE.BoxGeometry(d+t,h,t),m); const ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
     w.position.set((a[0]+b[0])/2,h/2,(a[1]+b[1])/2); w.rotation.y=ry; w.castShadow=w.receiveShadow=true; O.add(w);
     const c=new THREE.Mesh(new THREE.BoxGeometry(d+t,0.08,t),capM); c.position.set(w.position.x,h+0.04,w.position.z); c.rotation.y=ry; O.add(c); } };
-  D.f.forEach(([id,P])=>fence(P,2.0,fM)); // NO-hoek: draadhek zoals de goedgekeurde versie (Jurre 11 dec)
+  const palT=canvasTex(64,128,g=>{ g.clearRect(0,0,64,128); g.fillStyle='#1b1e1c'; for(let x=4;x<64;x+=16){ g.fillRect(x,10,6,118); g.beginPath(); g.moveTo(x-1,12); g.lineTo(x+3,0); g.lineTo(x+7,12); g.fill(); } g.fillRect(0,22,64,4); g.fillRect(0,112,64,4); }); palT.wrapS=palT.wrapT=THREE.RepeatWrapping; palT.repeat.set(1,0.25); // foto's Jurre 12 dec: zwart spijlenhek met puntjes, ca. 12 cm tussen de spijlen
+  const palM=new THREE.MeshStandardMaterial({map:palT,transparent:true,alphaTest:.3,side:dbl,roughness:.5,metalness:.4});
+  D.f.forEach(([id,P])=>fence(P,2.0,id===1305942064?palM:fM)); // NO-hoek: zelfde lijn, palen en bovenregel als goedgekeurd; alleen het gaas is nu spijlen (van bovenaf gelijk) // NO-hoek: draadhek zoals de goedgekeurde versie (Jurre 11 dec)
   D.w.forEach(([id,P])=>id===1305942065||id===1305942066 ? wall2(P,2.0,0.45,true) : wall2(P,2.0,0.25,false));
   D.g.forEach(P=>vPalisade(O,LLp(P),2.0,'#1f2321'));
   { // noordmuur: doorgang met stalen hek (Street View okt 2009 vanaf Suidwal St; op de luchtfoto staat er een donker hokje direct achter), alleen als vlak op de straatkant (bovenaanzicht ongewijzigd)
@@ -4665,6 +4666,29 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     if(nx*(st[0]-p[0])+nz*(st[1]-p[1])<0){ nx=-nx; nz=-nz; }
     const dT=canvasTex(64,96,g=>{ g.fillStyle='#1c1d1b'; g.fillRect(0,0,64,96); g.fillStyle='#3d4440'; for(let x=3;x<64;x+=7) g.fillRect(x,4,2,92); g.fillRect(0,4,64,3); g.fillRect(0,48,64,3); g.fillRect(0,90,64,3); });
     const dm=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1.9),new THREE.MeshStandardMaterial({map:dT,roughness:.7,metalness:.3})); dm.position.set(p[0]+nx*0.25,0.95,p[1]+nz*0.25); dm.rotation.y=Math.atan2(nx,nz); O.add(dm); } // zwart stalen hek tussen de ingangsgebouwen
+  { // details uit de foto's van Jurre (12 dec): alleen verticale vlakken op de gevels, bovenaanzicht blijft gelijk
+    const bQ=id=>LLp(D.b.find(b=>b[3]===id)[1]);
+    const plane=(a,b,f0,f1,y0,y1,m,off,Q)=>{ let cx=0,cz=0; Q.forEach(q=>{cx+=q[0];cz+=q[1];}); cx/=Q.length; cz/=Q.length; const L=Math.hypot(b[0]-a[0],b[1]-a[1]); let nx=(b[1]-a[1])/L, nz=-(b[0]-a[0])/L;
+      const mx=a[0]+(b[0]-a[0])*(f0+f1)/2, mz=a[1]+(b[1]-a[1])*(f0+f1)/2; if(nx*(mx-cx)+nz*(mz-cz)<0){ nx=-nx; nz=-nz; }
+      const pm=new THREE.Mesh(new THREE.PlaneGeometry(L*(f1-f0),y1-y0),m); pm.position.set(mx+nx*off,(y0+y1)/2,mz+nz*off); pm.rotation.y=Math.atan2(nx,nz); O.add(pm); return pm; };
+    // kassagebouw NO-hoek: bordeauxrode dakrand rondom, bord MATIES ATHLETICS, getraliede deur en witte regenpijp op de oostgevel
+    const KQ=bQ(1305942078), kh=4, faM=new THREE.MeshStandardMaterial({color:0x8e2c3a,roughness:.7});
+    for(let i=0;i<KQ.length-1;i++){ const a=KQ[i], b=KQ[i+1]; if(Math.hypot(b[0]-a[0],b[1]-a[1])>0.3) plane(a,b,0,1,kh-0.45,kh,faM,0.02,KQ); }
+    const sT=canvasTex(256,96,g=>{ g.fillStyle='#6e1f2a'; g.fillRect(0,0,256,96); g.strokeStyle='#f3efe6'; g.lineWidth=3; g.strokeRect(6,6,244,84); g.fillStyle='#f3efe6'; g.font='bold 34px Arial'; g.textAlign='center'; g.fillText('MATIES',128,44); g.font='bold 24px Arial'; g.fillText('ATHLETICS',128,76); });
+    const dT=canvasTex(64,128,g=>{ g.fillStyle='#2a2826'; g.fillRect(0,0,64,128); g.fillStyle='#5a5853'; for(let x=4;x<64;x+=9) g.fillRect(x,0,3,128); for(const y of [4,44,84,122]) g.fillRect(0,y,64,4); });
+    const pipeM=new THREE.MeshStandardMaterial({color:0xeeeeea,roughness:.6});
+    { const e=[czLL([1154,163]),czLL([1062,196])]; // oostgevel langs de inrit
+      plane(e[0],e[1],0.18,0.36,2.0,2.75,new THREE.MeshStandardMaterial({map:sT,roughness:.6}),0.03,KQ);
+      plane(e[0],e[1],0.48,0.58,0,2.1,new THREE.MeshStandardMaterial({map:dT,roughness:.6,metalness:.3}),0.03,KQ);
+      plane(e[0],e[1],0.40,0.41,0,kh-0.45,pipeM,0.04,KQ); }
+    // hoofdingang: bakstenen poortpilaren met witte getrapte top en hoge vlaggenmast, bordeauxrode band COETZENBURG boven het hek
+    const gp=D.g[0].map(czLL), A=gp[0], B=gp[gp.length-1], brM=new THREE.MeshStandardMaterial({map:tex(RED,0.7/1.9,1/0.6),roughness:.95}), whM=new THREE.MeshStandardMaterial({color:0xf2f0ea,roughness:.8}), poleM=new THREE.MeshStandardMaterial({color:0xd9d9d4,metalness:.5,roughness:.4});
+    const ry=Math.atan2(-(B[1]-A[1]),B[0]-A[0]);
+    for(const q of [A,B]){ vBox(O,q[0],2.0,q[1],0.6,4.0,0.6,brM,ry); vBox(O,q[0],4.15,q[1],0.5,0.3,0.5,whM,ry); vBox(O,q[0],4.5,q[1],0.36,0.4,0.36,whM,ry); vBox(O,q[0],5.0,q[1],0.22,0.6,0.22,whM,ry);
+      const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.04,0.06,6.5,8),poleM); pole.position.set(q[0],8.5,q[1]); O.add(pole); }
+    const bnT=canvasTex(512,64,g=>{ g.fillStyle='#6e1f2a'; g.fillRect(0,0,512,64); g.fillStyle='#f3efe6'; g.font='bold 34px Georgia'; g.textAlign='center'; g.fillText('COETZENBURG',256,44); g.fillRect(0,4,512,2); g.fillRect(0,58,512,2); });
+    const L=Math.hypot(B[0]-A[0],B[1]-A[1]), nx=(B[1]-A[1])/L, nz=-(B[0]-A[0])/L;
+    for(const sg of [1,-1]){ const bm=new THREE.Mesh(new THREE.PlaneGeometry(L-0.6,0.7),new THREE.MeshStandardMaterial({map:bnT,roughness:.7})); bm.position.set((A[0]+B[0])/2+nx*0.02*sg,2.75,(A[1]+B[1])/2+nz*0.02*sg); bm.rotation.y=Math.atan2(nx*sg,nz*sg); O.add(bm); } }
   // bomen die op de kaart staan (niet op wegen of paden)
   if(D.t.length){ vTrees(O,D.t.map(czLL),0.9); // kroonkleur lichter groen zoals op Street View (apr 2024: oostkant en zuidkant)
     const C=O.children.filter(o=>o.isInstancedMesh&&o.geometry.type==='IcosahedronGeometry').pop(), col=new THREE.Color(); if(C&&C.instanceColor){ C.material=C.material.clone(); C.material.color.set(0xffffff); for(let i=0;i<C.count;i++){ col.setHSL(0.25+0.04*((i*13)%5)/5,0.45,0.36+0.07*((i*7)%3)/3); C.setColorAt(i,col); } C.instanceColor.needsUpdate=true; } }

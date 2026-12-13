@@ -4338,9 +4338,9 @@ function buildDanieCraven(group, scenery){
       { // wegmarkering bij de uitrit naar Suidwal St (Street View apr 2024): witte stopstreep en STOP op het wegdek
         const A=[-208.6,-191], B=[-205,-200.2], dx=B[0]-A[0], dz=B[1]-A[1], l=Math.hypot(dx,dz), ux=dx/l, uz=dz/l, ang=Math.atan2(-ux,-uz);
         const wM=new THREE.MeshStandardMaterial({color:0xf1efe8,roughness:.8});
-        const sl=new THREE.Mesh(new THREE.PlaneGeometry(4.6,0.45),wM); sl.rotation.order='YXZ'; sl.rotation.y=ang; sl.rotation.x=-Math.PI/2; sl.position.set(B[0]-ux*1.6,0.062,B[1]-uz*1.6); group.add(sl);
+        const sl=new THREE.Mesh(new THREE.PlaneGeometry(4.6,0.45),wM); sl.rotation.order='YXZ'; sl.rotation.y=ang; sl.rotation.x=-Math.PI/2; sl.position.set(B[0]-ux*1.6,0.062,B[1]-uz*1.6);
         const tx=canvasTex(256,128,g=>{ g.clearRect(0,0,256,128); g.fillStyle='#f1efe8'; g.font='900 92px Inter, Arial, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('STOP',128,68); });
-        const st=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.7),new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:.8,depthWrite:false})); st.rotation.order='YXZ'; st.rotation.y=ang; st.rotation.x=-Math.PI/2; st.position.set(B[0]-ux*3.6,0.063,B[1]-uz*3.6); group.add(st); } } // Street View apr 2024: ook de weg langs de baan en de inrit zijn klinkers (Jurre 11 dec: 'betegeld') // inrit bestraat (Street View) { const arc=[]; for(let i=0;i<=16;i++){ const t=Math.PI-i/16*Math.PI/2; arc.push([-208+8.5*Math.cos(t),-81+8.5*Math.sin(t)]); } arc.push([-190,-72.5],[-165,-72.5]); strip(arc,6,asph,0.049); } // bocht als echte cirkelboog (straal 8,5 m), vouwt niet meer
+        const st=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.7),new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:.8,depthWrite:false})); st.rotation.order='YXZ'; st.rotation.y=ang; st.rotation.x=-Math.PI/2; st.position.set(B[0]-ux*3.6,0.063,B[1]-uz*3.6); } } // Street View apr 2024: ook de weg langs de baan en de inrit zijn klinkers (Jurre 11 dec: 'betegeld') // inrit bestraat (Street View) { const arc=[]; for(let i=0;i<=16;i++){ const t=Math.PI-i/16*Math.PI/2; arc.push([-208+8.5*Math.cos(t),-81+8.5*Math.sin(t)]); } arc.push([-190,-72.5],[-165,-72.5]); strip(arc,6,asph,0.049); } // bocht als echte cirkelboog (straal 8,5 m), vouwt niet meer
     { // onderkant parkeerterrein (Street View): links een geplaveid voetpad, gele paaltjes, rechts de weg
       const pav=new THREE.MeshStandardMaterial({color:0x9b918a,roughness:1}), yM=new THREE.MeshStandardMaterial({color:0xe0b23a,roughness:.7}), kM=new THREE.MeshStandardMaterial({color:0xcfcac0,roughness:.9});
       const fp=new THREE.Mesh(new THREE.BoxGeometry(47,0.12,4),pav); fp.position.set(-187.5,0.06,-67.3); fp.receiveShadow=true; group.add(fp);
@@ -4613,6 +4613,14 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
   const RM={a:mat(0x545457,{f:-2}), p:mat(0x8d8a85,{f:-2}), f:mat(0xa49d92,{f:-3}), u:mat(0xb9a27e,{f:-3})};
   const isZebra=P=>P.length<=3&&((P[0][0]===1121&&P[0][1]===-902)||(P[0][0]===984&&P[0][1]===-1300)); // OSM-voetpaden die de weg oversteken bij de rotonde: zebrapad (Street View)
   const zT=canvasTex(64,64,g=>{ g.fillStyle='#3c3c3e'; g.fillRect(0,0,64,64); g.fillStyle='#ecebe6'; g.fillRect(0,0,64,32); }); zT.wrapS=zT.wrapT=THREE.RepeatWrapping;
+  { /* uitrit naar Suidwal St langs het kassagebouw (Jurre 13 dec): stopstreep en STOP alleen op de uitgaande (linker) rijstrook van de OSM-inrit, leesbaar voor wie naar Suidwal St rijdt */
+    const a=czLL([1206,228]), b=czLL([1061,281]), L=Math.hypot(a[0]-b[0],a[1]-b[1]), ux=(a[0]-b[0])/L, uz=(a[1]-b[1])/L, nx=uz, nz=-ux, th=Math.atan2(-ux,-uz);
+    const wM=new THREE.MeshStandardMaterial({color:0xf1efe8,roughness:.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+    const at=(d,o)=>[a[0]-ux*d+nx*o,a[1]-uz*d+nz*o];
+    const sl=new THREE.Mesh(new THREE.PlaneGeometry(2.3,0.4),wM), p1=at(6.5,1.25); sl.rotation.x=-Math.PI/2; sl.rotation.z=th; sl.position.set(p1[0],0.058,p1[1]); O.add(sl);
+    const tx=canvasTex(256,128,g=>{ g.clearRect(0,0,256,128); g.fillStyle='#f1efe8'; g.font='900 92px Inter, Arial, sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('STOP',128,68); });
+    const st=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.1),new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})), p2=at(9.0,1.25); st.rotation.x=-Math.PI/2; st.rotation.z=th; st.position.set(p2[0],0.059,p2[1]); O.add(st);
+    for(let d=12;d<L-2;d+=4.5){ const q=at(d,0), m=new THREE.Mesh(new THREE.PlaneGeometry(0.12,2.2),wM); m.rotation.x=-Math.PI/2; m.rotation.z=th; m.position.set(q[0],0.058,q[1]); O.add(m); } }
   D.r.forEach(([w,kd,P])=>{ if(kd==='f'&&isZebra(P)){ const Q=LLp(P); for(let i=0;i<Q.length-1;i++){ const a=Q[i], b=Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.3) continue; const t=zT.clone(); t.needsUpdate=true; t.repeat.set(1,L/1.0);
       const z=new THREE.Mesh(new THREE.PlaneGeometry(3.0,L),new THREE.MeshStandardMaterial({map:t,roughness:.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})); z.rotation.x=-Math.PI/2; z.rotation.z=Math.atan2(b[0]-a[0],b[1]-a[1]); z.position.set((a[0]+b[0])/2,0.06,(a[1]+b[1])/2); O.add(z); } return; }
     vRibbon(O,LLp(P),w,kd==='a'||kd==='p'?0.045:0.05,RM[kd]); });
@@ -4625,10 +4633,11 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     const inPoly=(x,z,P)=>{ let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const [xi,zi]=P[i],[xj,zj]=P[j]; if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi)) c=!c; } return c; };
     const segD=(x,z,a,b)=>{ const dx=b[0]-a[0], dz=b[1]-a[1], L2=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/L2)); return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz); };
     const near=(x,z,self)=>R.some((r,ri)=>{ if(ri===self) return false; if(inPoly(x,z,polys[ri].poly)) return true; for(let i=0;i<r.Q.length-1;i++) if(segD(x,z,r.Q[i],r.Q[i+1])<r.w/2+0.6) return true; return r.Q.some((q,i)=>(i>0&&i<r.Q.length-1||cnt[key(q)]>1)&&Math.hypot(x-q[0],z-q[1])<r.w/2+0.2); }) || R[self].Q.some((q,i)=>i>0&&i<R[self].Q.length-1&&false);
+    const KJ=[]; R.forEach(r=>{ if(r.kd!=='a'&&r.kd!=='p') return; r.Q.forEach((q,i)=>{ if(i===0||i===r.Q.length-1||cnt[key(q)]>1) KJ.push(q); }); });
     const pos=[], idx=[]; let n=0; const kw=0.18;
     R.forEach((r,ri)=>{ if(r.kd!=='a'&&r.kd!=='p') return; for(const side of [polys[ri].L,polys[ri].R]) for(let i=0;i<side.length-1;i++){ const a=side[i], b=side[i+1], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<0.05) continue; const m=Math.max(1,Math.ceil(d/0.8));
       const cq=r.Q, cx=(cq[i][0]+cq[i+1][0])/2, cz=(cq[i][1]+cq[i+1][1])/2;
-      for(let k=0;k<m;k++){ const t0=k/m, t1=(k+1)/m, x0=a[0]+(b[0]-a[0])*t0, z0=a[1]+(b[1]-a[1])*t0, x1=a[0]+(b[0]-a[0])*t1, z1=a[1]+(b[1]-a[1])*t1; if(near((x0+x1)/2,(z0+z1)/2,ri)) continue;
+      for(let k=0;k<m;k++){ const t0=k/m, t1=(k+1)/m, x0=a[0]+(b[0]-a[0])*t0, z0=a[1]+(b[1]-a[1])*t0, x1=a[0]+(b[0]-a[0])*t1, z1=a[1]+(b[1]-a[1])*t1; if(near((x0+x1)/2,(z0+z1)/2,ri)) continue; if(KJ.some(q=>Math.hypot((x0+x1)/2-q[0],(z0+z1)/2-q[1])<7)) continue;
         // naar binnen verschoven (richting de hartlijn), zodat de weg niet breder wordt
         const ix=(cq[i][0]-a[0]), iz=(cq[i][1]-a[1]), il=Math.hypot(ix,iz)||1, ox=ix/il*kw, oz=iz/il*kw;
         pos.push(x0,0.052,z0, x1,0.052,z1, x0+ox,0.052,z0+oz, x1+ox,0.052,z1+oz); idx.push(n,n+2,n+1, n+1,n+2,n+3); n+=4; } } });
@@ -4750,7 +4759,7 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
       for(const [cx,cz] of corners){ for(const r of RR) for(let i=0;i<r.Q.length-1;i++) if(sd(cx,cz,r.Q[i],r.Q[i+1])<r.w/2+0.25) return false; }
       if(TT.some(t=>Math.hypot(t[0]-x,t[1]-z)<1.3)) return false; if(JN.some(q=>Math.hypot(q[0]-x,q[1]-z)<9)) return false; if(body.some(b=>Math.hypot(b[0]-x,b[1]-z)<2.45)) return false; if(inP(x,z,dcTrackPoly())) return false; return true; };
     for(const r of RR){ if(r.kd!=='a') continue; for(let i=0;i<r.Q.length-1;i++){ const a=r.Q[i], b=r.Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<3) continue; const ux=(b[0]-a[0])/L, uz=(b[1]-a[1])/L;
-      for(const sg of [1,-1]) for(let t=1.4;t<L-1.4;t+=2.6){ const off=r.w/2+2.6, x=a[0]+ux*t-uz*off*sg, z=a[1]+uz*t+ux*off*sg; if(!PK.some(P=>inP(x,z,P))) continue; const ry=Math.atan2(-uz*sg,ux*sg)+Math.PI/2; if(rnd()<0.28) continue; if(free(x,z,ry)) body.push([x,z,ry]); } } }
+      for(const sg of [1,-1]) for(let t=1.4;t<L-1.4;t+=2.6){ const off=r.w/2+2.6, x=a[0]+ux*t-uz*off*sg, z=a[1]+uz*t+ux*off*sg; if(!PK.some(P=>inP(x,z,P))) continue; const ry=Math.atan2(-uz,ux); if(rnd()<0.28) continue; if(free(x,z,ry)) body.push([x,z,ry]); } } }
     { const A=czLL([800,-1205]), B=czLL([665,-1250]), L=Math.hypot(B[0]-A[0],B[1]-A[1]), ry=Math.atan2(B[1]-A[1],-(B[0]-A[0])); for(let t=1.3;t<L-1;t+=2.6){ const x=A[0]+(B[0]-A[0])*t/L, z=A[1]+(B[1]-A[1])*t/L; if(rnd()<0.2) continue; if(free(x,z,ry+Math.PI/2)) body.push([x,z,ry+Math.PI/2]); } } // binnen de poort (luchtfoto: rij auto's)
     if(body.length){ const bG=new THREE.BoxGeometry(1.8,0.75,4.3), cG=new THREE.BoxGeometry(1.56,0.5,1.9), bM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.4}), cM=new THREE.MeshStandardMaterial({color:0x6c7a86,roughness:.15,metalness:.3});
       const bI=new THREE.InstancedMesh(bG,bM,body.length), cI=new THREE.InstancedMesh(cG,cM,body.length), o=new THREE.Object3D(), col=new THREE.Color();

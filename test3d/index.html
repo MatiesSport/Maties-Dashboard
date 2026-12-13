@@ -4249,7 +4249,7 @@ function buildDanieCraven(group, scenery){
     // zandweg: vanaf de weg achter de hoofdtribune buiten langs de muur naar het noordoosten (richting Die Stal)
     // ---- omliggende wegen volgens de satellietfoto ----
     const asph=new THREE.MeshStandardMaterial({color:0x56544f,roughness:1,side:THREE.DoubleSide}), walkM=new THREE.MeshStandardMaterial({color:0xb7b1a6,roughness:1,side:THREE.DoubleSide}), lineM=new THREE.MeshStandardMaterial({color:0xf1efe8,roughness:.8});
-    const dashes=(pts,y)=>{ let acc=0; for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz); if(!l) continue; for(let s=(6-acc%6)%6;s<l;s+=6){ const x=a[0]+dx*s/l, z=a[1]+dz*s/l; if(acc+s<2||DC_JCTS.some(j=>Math.hypot(x-j[0],z-j[1])<7)) continue; const m=new THREE.Mesh(new THREE.PlaneGeometry(0.15,3),lineM); m.rotation.x=-Math.PI/2; m.rotation.z=Math.atan2(-dx,-dz); m.position.set(x,y,z); group.add(m); } acc+=l; } };
+    const dashes=(pts,y)=>{ let acc=0; for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz); if(!l) continue; for(let s=(6-acc%6)%6;s<l;s+=6){ const x=a[0]+dx*s/l, z=a[1]+dz*s/l; if(acc+s<2||DC_JCTS.some(j=>Math.hypot(x-j[0],z-j[1])<7)||Math.hypot(x+295.6,z+207.7)<12) continue; /* 13 dec: geen middenstreep op de rotonde */ const m=new THREE.Mesh(new THREE.PlaneGeometry(0.15,3),lineM); m.rotation.x=-Math.PI/2; m.rotation.z=Math.atan2(-dx,-dz); m.position.set(x,y,z); group.add(m); } acc+=l; } };
     const street=(raw,w)=>{ const p=smoothP(raw); strip(p,w+3.2,walkM,0.035); strip(p,w,asph,0.05); dashes(p,0.06); return p; };
     // weg achter de hoofdtribune loopt geasfalteerd door naar de kruising met Suidwal St / Coetzenburg St
     // betonweg ten noorden van de hoofdtribune met wachthuisje en bordeaux draaihek (IMG_3205, 3206; Jurre 1 dec 2026): grindbeton, links (oost) een bakstenen stoep, houten paaltjes met gele band aan beide kanten, bomen erlangs, auto's op het zand
@@ -4325,7 +4325,7 @@ function buildDanieCraven(group, scenery){
       const BUS=[[-379.5,-217.2],[-350.6,-211],[-327,-211.2],[-305,-212.4],[-306.5,-204.2],[-322.5,-203.4],[-350.9,-205.3],[-378.9,-210.2],[-381.9,-213]];
       const sh=new THREE.Shape(); BUS.forEach(([x,z],i)=>i?sh.lineTo(x,-z):sh.moveTo(x,-z));
       const lot=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshStandardMaterial({color:0x6e6b66,roughness:1})); lot.rotation.x=-Math.PI/2; lot.position.y=0.052; lot.receiveShadow=true; group.add(lot);
-      { const PV=[[-381.9,-213],[-379.5,-217.2],[-350.6,-211],[-327,-211.2],[-305,-212.4],[-296.5,-215.2],[-297.5,-217.4],[-304.1,-217.6],[-344.7,-218.8],[-362.9,-218.2],[-378,-220]]; const ps=new THREE.Shape(); PV.forEach(([x,z],i)=>i?ps.lineTo(x,-z):ps.moveTo(x,-z)); const pv=new THREE.Mesh(new THREE.ShapeGeometry(ps),new THREE.MeshStandardMaterial({color:0xb7b0a4,roughness:1})); pv.rotation.x=-Math.PI/2; pv.position.y=0.05; pv.receiveShadow=true; group.add(pv); } // licht geplaveide strook aan de rivierkant, sluit aan op de vakken
+      { const PV=[[-381.9,-213],[-379.5,-217.2],[-350.6,-211],[-327,-211.2],[-305,-212.4],[-304.1,-217.6],[-344.7,-218.8],[-362.9,-218.2],[-378,-220]]; const ps=new THREE.Shape(); PV.forEach(([x,z],i)=>i?ps.lineTo(x,-z):ps.moveTo(x,-z)); const pv=new THREE.Mesh(new THREE.ShapeGeometry(ps),new THREE.MeshStandardMaterial({color:0xb7b0a4,roughness:1})); pv.rotation.x=-Math.PI/2; pv.position.y=0.043; /* 13 dec: lag op dezelfde hoogte als het asfalt van de rotonde en liep erover -> flikkeren */ pv.receiveShadow=true; group.add(pv); } // licht geplaveide strook aan de rivierkant, sluit aan op de vakken
       const wM=new THREE.MeshBasicMaterial({color:0xf2f2ee}), kM=new THREE.MeshStandardMaterial({color:0xcfcac0,roughness:.9});
       // schuine busvakken (ca. 45 graden, ingang vanaf de weg), witte lijnen en smalle eilandjes zoals op de luchtfoto
       for(let x=-366;x<=-313;x+=5.2){ const z0=-204.2+(x+300)*0.035*(x<-322?1.6:0.3), a=[x,z0], b=[x+5.2,z0-6.2];
@@ -4643,7 +4643,7 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     const st=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.1),new THREE.MeshStandardMaterial({map:tx,transparent:true,roughness:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})), p2=at(9.0,1.25); st.rotation.x=-Math.PI/2; st.rotation.z=th; st.position.set(p2[0],0.059,p2[1]); O.add(st);
     for(let d=12;d<L-2;d+=4.5){ const q=at(d,0), m=new THREE.Mesh(new THREE.PlaneGeometry(0.12,2.2),wM); m.rotation.x=-Math.PI/2; m.rotation.z=th; m.position.set(q[0],0.058,q[1]); O.add(m); } }
   D.r.forEach(([w,kd,P])=>{ if(kd==='f'&&isZebra(P)){ const Q=LLp(P); for(let i=0;i<Q.length-1;i++){ const a=Q[i], b=Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.3) continue; const t=zT.clone(); t.needsUpdate=true; t.repeat.set(1,L/1.0);
-      const z=new THREE.Mesh(new THREE.PlaneGeometry(3.0,L),new THREE.MeshStandardMaterial({map:t,roughness:.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})); z.rotation.x=-Math.PI/2; z.rotation.z=Math.atan2(b[0]-a[0],b[1]-a[1]); z.position.set((a[0]+b[0])/2,0.06,(a[1]+b[1])/2); O.add(z); } return; }
+      const z=new THREE.Mesh(new THREE.PlaneGeometry(3.0,L),new THREE.MeshStandardMaterial({map:t,roughness:.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})); z.rotation.x=-Math.PI/2; z.rotation.z=Math.atan2(b[0]-a[0],b[1]-a[1]); z.position.set((a[0]+b[0])/2,0.063,(a[1]+b[1])/2); O.add(z); } return; }
     vRibbon(O,RQ[D.r.findIndex(r=>r[2]===P)],w,kd==='a'||kd==='p'?0.045:0.047,RM[kd]); });
   { // Maties 13 dec ('de wegen iets beter, glitches eruit'): knikken in bochten/kruisingen dichten met ronde aansluitingen (zelfde hartlijn en breedte), en lichtgrijze trottoirbanden langs de asfaltwegen
     const R=D.r.map(([w,kd,P],ri)=>({w,kd,Q:RQ[ri]})), key=q=>Math.round(q[0]*10)+','+Math.round(q[1]*10), cnt={};
@@ -4662,7 +4662,21 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
         // naar binnen verschoven (richting de hartlijn), zodat de weg niet breder wordt
         const ix=(cq[i][0]-a[0]), iz=(cq[i][1]-a[1]), il=Math.hypot(ix,iz)||1, ox=ix/il*kw, oz=iz/il*kw;
         pos.push(x0,0.052,z0, x1,0.052,z1, x0+ox,0.052,z0+oz, x1+ox,0.052,z1+oz); idx.push(n,n+2,n+1, n+1,n+2,n+3); n+=4; } } });
-    if(n){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const km=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xb4b0a8,roughness:.9,side:dbl})); km.receiveShadow=true; O.add(km); } }
+    if(n){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const km=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xb4b0a8,roughness:.9,side:dbl})); km.receiveShadow=true; O.add(km); }
+    { /* 13 dec (Jurre, foto bij het kassagebouw): tussen het parkeerterrein en de weg zit een verhoogde rand, bij de inrit geel-wit geschilderd. Alleen waar de weg direct aan het parkeerterrein grenst (Suidwal St en de inrit/baanweg), open bij in- en uitritten */
+      const PKP=D.pk.map(LLp), inPK=(x,z)=>PKP.some(P=>inPoly(x,z,P)), onRoad=(x,z)=>R.some((r,ri)=>(r.kd==='a'||r.kd==='p')&&inPoly(x,z,polys[ri].poly));
+      const A0=czLL([1206,228]), KB=[[],[],[]];
+      const put=(x,z,ux,uz)=>{ const k=Math.hypot(x-A0[0],z-A0[1])<45?(Math.floor(KB[0].length+KB[1].length)%2):2; KB[k].push([x,z,Math.atan2(-uz,ux)]); };
+      const walk=(Q,off,test)=>{ for(let i=0;i<Q.length-1;i++){ const a=Q[i], b=Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.05) continue; const ux=(b[0]-a[0])/L, uz=(b[1]-a[1])/L;
+        for(let d=0.5;d<L;d+=1.0){ const px=a[0]+ux*d, pz=a[1]+uz*d; for(const sg of [1,-1]){ const nx=-uz*sg, nz=ux*sg, qx=px+nx*(off+0.9), qz=pz+nz*(off+0.9); if(!test(qx,qz,px,pz)) continue; put(px+nx*(off+0.15),pz+nz*(off+0.15),ux,uz); } } } };
+      // Suidwal St (8 m asfalt): rand aan de kant van het parkeerterrein
+      walk(SW,4.0,(qx,qz)=>inPK(qx,qz)&&Math.sign(swSide(qx,qz))===inSide&&!onRoad(qx,qz));
+      // inrit langs het kassagebouw en de baanweg: alleen de kant van het parkeerterrein, niet bij aftakkingen
+      R.forEach((r,ri)=>{ const P=D.r[ri][2]; if(r.kd!=='a'||P[0][0]!==1206||P[0][1]!==228) return;
+        walk(r.Q,r.w/2,(qx,qz,px,pz)=>inPK(qx,qz)&&swD(qx,qz)[0]>5.8&&!R.some((o,oi)=>oi!==ri&&(o.kd==='a'||o.kd==='p')&&inPoly(qx,qz,polys[oi].poly))); });
+      const g=new THREE.BoxGeometry(1.0,0.15,0.3); g.translate(0,0.075,0);
+      [0xe9b52c,0xf1f0ea,0xbdb9b0].forEach((c,k)=>{ if(!KB[k].length) return; const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.85}),KB[k].length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler();
+        KB[k].forEach(([x,z,ry],i)=>{ q.setFromEuler(e.set(0,ry,0)); m4.compose(new THREE.Vector3(x,0.03,z),q,new THREE.Vector3(1.02,1,1)); im.setMatrixAt(i,m4); }); im.castShadow=im.receiveShadow=true; O.add(im); }); } }
   // tribunetreden (bleachers) als lage blokken
   D.bl.forEach(P=>{ const Q=LLp(P), sh=new THREE.Shape(); Q.forEach((q,i)=>i?sh.lineTo(q[0],-q[1]):sh.moveTo(q[0],-q[1])); const g=new THREE.ExtrudeGeometry(sh,{depth:0.9,bevelEnabled:false}); g.rotateX(-Math.PI/2); const m=new THREE.Mesh(g,BLm); m.castShadow=m.receiveShadow=true; O.add(m); });
   // gebouwen: blokken op de kaartomtrek; dakkleur gemeten op de luchtfoto (mediaan binnen de omtrek), gevels licht

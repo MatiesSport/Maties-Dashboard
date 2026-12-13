@@ -4605,16 +4605,37 @@ function czStrip(roots){ let G=null, O=null; roots.forEach(r=>r&&r.traverse(o=>{
 function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add(O); const D=CZ_OSM, dbl=THREE.DoubleSide, LLp=P=>P.map(czLL);
   const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:1,side:dbl,polygonOffset:true,polygonOffsetFactor:o.f||-1,polygonOffsetUnits:o.f||-1});
   // vlakken: parkeerterrein, velden, zwembad
-  const PK=mat(0x55534e), PC={}, pcM=c=>PC[c]||(PC[c]=mat(new THREE.Color(c))), POOLm=mat(0x2b74b8,{f:-2}), BLm=new THREE.MeshStandardMaterial({color:0xb8b2a6,roughness:.95});
-  D.pk.forEach(P=>vPoly(O,LLp(P),0.035,PK));
+  const PK=mat(0x545457), PC={}, pcM=c=>PC[c]||(PC[c]=mat(new THREE.Color(c))), POOLm=mat(0x2b74b8,{f:-2}), BLm=new THREE.MeshStandardMaterial({color:0xb8b2a6,roughness:.95});
+  D.pk.forEach(P=>vPoly(O,LLp(P),0.04,PK)); /* 13 dec: niet meer op dezelfde hoogte als het trottoir van Suidwal St (0,035) -> geen flikkeren */
   D.pi.forEach(([sp,sf,P,col])=>{ const Q=LLp(P); vPoly(O,Q,0.03,pcM(col)); const ln=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(Q.map(q=>new THREE.Vector3(q[0],0.05,q[1]))),new THREE.LineBasicMaterial({color:0xf2f2ea})); O.add(ln); });
   D.pool.forEach(P=>{ const Q=LLp(P); vPoly(O,Q,0.06,POOLm); });
   // wegen en paden (OSM-hartlijn, breedte naar soort weg)
   const RM={a:mat(0x545457,{f:-2}), p:mat(0x8d8a85,{f:-2}), f:mat(0xa49d92,{f:-3}), u:mat(0xb9a27e,{f:-3})};
+  /* 13 dec (Jurre: 'de weg loopt niet goed in elkaar over'): Suidwal St komt uit het grote model (8 m asfalt op 0,05 + 1,6 m trottoir op 0,035). OSM-wegen die erop uitkomen:
+     eindpunt op de hartlijn van Suidwal leggen (geen stomp meer over het noordtrottoir), en het stuk tussen een evenwijdige OSM-weg en Suidwal dichtleggen met asfalt (geen trottoirstrook midden in het asfalt) */
+  const SW=DC_SUIDWAL, swD=(x,z)=>{ let best=[1e9,0,0]; for(let i=0;i<SW.length-1;i++){ const a=SW[i], b=SW[i+1], dx=b[0]-a[0], dz=b[1]-a[1], L2=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/L2)), qx=a[0]+t*dx, qz=a[1]+t*dz, d=Math.hypot(x-qx,z-qz); if(d<best[0]) best=[d,qx,qz,dx/Math.sqrt(L2),dz/Math.sqrt(L2)]; } return best; };
+  const swSide=(x,z)=>{ const b=swD(x,z); return b[3]*(z-b[2])-b[4]*(x-b[1]); }, inSide=Math.sign(swSide(...czLL([190,-110])));
+  const xSW=(a,b)=>{ let best=null; for(let k=0;k<SW.length-1;k++){ const c=SW[k], d=SW[k+1], r=[b[0]-a[0],b[1]-a[1]], q=[d[0]-c[0],d[1]-c[1]], den=r[0]*q[1]-r[1]*q[0]; if(Math.abs(den)<1e-9) continue;
+      const t=((c[0]-a[0])*q[1]-(c[1]-a[1])*q[0])/den, u=((c[0]-a[0])*r[1]-(c[1]-a[1])*r[0])/den; if(u<0||u>1) continue; if(best===null||Math.abs(t-1)<Math.abs(best-1)) best=t; } return best===null?null:[a[0]+(b[0]-a[0])*best,a[1]+(b[1]-a[1])*best,best]; };
+  const RQ=D.r.map(([w,kd,P])=>{ let Q=LLp(P); if(kd!=='a'&&kd!=='p') return Q;
+    // 1) afkappen waar de weg Suidwal oversteekt naar de overkant
+    for(let i=1;i<Q.length;i++) if(Math.sign(swSide(...Q[i]))!==inSide && swD(...Q[i])[0]<40){ const x=xSW(Q[i-1],Q[i]); if(x&&x[2]>=0&&x[2]<=1){ Q=Q.slice(0,i).concat([[x[0],x[1]]]); } break; }
+    for(let i=Q.length-2;i>=0;i--) if(Math.sign(swSide(...Q[i]))!==inSide && swD(...Q[i])[0]<40){ const x=xSW(Q[i+1],Q[i]); if(x&&x[2]>=0&&x[2]<=1){ Q=[[x[0],x[1]]].concat(Q.slice(i+1)); } break; }
+    // 2) eindpunten dicht bij Suidwal in de eigen richting doortrekken tot de hartlijn (richting blijft gelijk, dus de inrit bij de NO-hoek verschuift niet)
+    for(const [e,nb] of [[0,1],[Q.length-1,Q.length-2]]){ if(nb<0||nb>=Q.length) continue; if(swD(...Q[e])[0]<7){ const x=xSW(Q[nb],Q[e]); if(x&&x[2]>0.5&&x[2]<2.5) Q[e]=[x[0],x[1]]; } }
+    // 3) tussenpunten van een weg die vlak langs Suidwal loopt op de hartlijn leggen (niet bij de NO-hoek)
+    Q=Q.map((q,i)=>{ if(i===0||i===Q.length-1) return q; const raw=P[i]; if(raw&&raw[0]>1000&&raw[1]<320) return q; const b=swD(q[0],q[1]); return b[0]<7?[b[1],b[2]]:q; });
+    return Q.filter((q,i)=>i===0||Math.hypot(q[0]-Q[i-1][0],q[1]-Q[i-1][1])>0.05); });
+  { const fillM=RM.a, pos=[], idx=[]; let n=0;
+    D.r.forEach(([w,kd],ri)=>{ if(kd!=='a') return; const Q=RQ[ri]; for(let i=0;i<Q.length-1;i++){ const a=Q[i], b=Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.5) continue; const m=Math.ceil(L/1.0);
+      for(let k=0;k<m;k++){ const p0=[a[0]+(b[0]-a[0])*k/m,a[1]+(b[1]-a[1])*k/m], p1=[a[0]+(b[0]-a[0])*(k+1)/m,a[1]+(b[1]-a[1])*(k+1)/m], s0=swD(p0[0],p0[1]), s1=swD(p1[0],p1[1]);
+        if(s0[0]>12||s1[0]>12) continue; const par=Math.abs(((b[0]-a[0])*s0[3]+(b[1]-a[1])*s0[4])/L); if(par<0.8) continue;
+        pos.push(p0[0],0.046,p0[1], p1[0],0.046,p1[1], s0[1],0.046,s0[2], s1[1],0.046,s1[2]); idx.push(n,n+1,n+2, n+1,n+3,n+2); n+=4; } } });
+    if(n){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x545457,roughness:1,side:dbl})); m.receiveShadow=true; O.add(m); } }
   const isZebra=P=>P.length<=3&&((P[0][0]===1121&&P[0][1]===-902)||(P[0][0]===984&&P[0][1]===-1300)); // OSM-voetpaden die de weg oversteken bij de rotonde: zebrapad (Street View)
   const zT=canvasTex(64,64,g=>{ g.fillStyle='#3c3c3e'; g.fillRect(0,0,64,64); g.fillStyle='#ecebe6'; g.fillRect(0,0,64,32); }); zT.wrapS=zT.wrapT=THREE.RepeatWrapping;
   { /* uitrit naar Suidwal St langs het kassagebouw (Jurre 13 dec): stopstreep en STOP alleen op de uitgaande (linker) rijstrook van de OSM-inrit, leesbaar voor wie naar Suidwal St rijdt */
-    const a=czLL([1206,228]), b=czLL([1061,281]), L=Math.hypot(a[0]-b[0],a[1]-b[1]), ux=(a[0]-b[0])/L, uz=(a[1]-b[1])/L, nx=uz, nz=-ux, th=Math.atan2(-ux,-uz);
+    const a=(()=>{ const q=czLL([1206,228]), x=xSW(czLL([1061,281]),q); return x&&x[2]>0.5&&x[2]<2.5?[x[0],x[1]]:q; })(), b=czLL([1061,281]), L=Math.hypot(a[0]-b[0],a[1]-b[1]), ux=(a[0]-b[0])/L, uz=(a[1]-b[1])/L, nx=uz, nz=-ux, th=Math.atan2(-ux,-uz);
     const wM=new THREE.MeshStandardMaterial({color:0xf1efe8,roughness:.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
     const at=(d,o)=>[a[0]-ux*d+nx*o,a[1]-uz*d+nz*o];
     const sl=new THREE.Mesh(new THREE.PlaneGeometry(2.3,0.4),wM), p1=at(6.5,1.25); sl.rotation.x=-Math.PI/2; sl.rotation.z=th; sl.position.set(p1[0],0.058,p1[1]); O.add(sl);
@@ -4623,11 +4644,11 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     for(let d=12;d<L-2;d+=4.5){ const q=at(d,0), m=new THREE.Mesh(new THREE.PlaneGeometry(0.12,2.2),wM); m.rotation.x=-Math.PI/2; m.rotation.z=th; m.position.set(q[0],0.058,q[1]); O.add(m); } }
   D.r.forEach(([w,kd,P])=>{ if(kd==='f'&&isZebra(P)){ const Q=LLp(P); for(let i=0;i<Q.length-1;i++){ const a=Q[i], b=Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.3) continue; const t=zT.clone(); t.needsUpdate=true; t.repeat.set(1,L/1.0);
       const z=new THREE.Mesh(new THREE.PlaneGeometry(3.0,L),new THREE.MeshStandardMaterial({map:t,roughness:.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4})); z.rotation.x=-Math.PI/2; z.rotation.z=Math.atan2(b[0]-a[0],b[1]-a[1]); z.position.set((a[0]+b[0])/2,0.06,(a[1]+b[1])/2); O.add(z); } return; }
-    vRibbon(O,LLp(P),w,kd==='a'||kd==='p'?0.045:0.05,RM[kd]); });
+    vRibbon(O,RQ[D.r.findIndex(r=>r[2]===P)],w,kd==='a'||kd==='p'?0.045:0.047,RM[kd]); });
   { // Maties 13 dec ('de wegen iets beter, glitches eruit'): knikken in bochten/kruisingen dichten met ronde aansluitingen (zelfde hartlijn en breedte), en lichtgrijze trottoirbanden langs de asfaltwegen
-    const R=D.r.map(([w,kd,P])=>({w,kd,Q:LLp(P)})), key=q=>Math.round(q[0]*10)+','+Math.round(q[1]*10), cnt={};
+    const R=D.r.map(([w,kd,P],ri)=>({w,kd,Q:RQ[ri]})), key=q=>Math.round(q[0]*10)+','+Math.round(q[1]*10), cnt={};
     R.forEach(r=>r.Q.forEach(q=>{ const k=key(q); cnt[k]=(cnt[k]||0)+1; }));
-    R.forEach(({w,kd,Q})=>Q.forEach((q,i)=>{ if((i>0&&i<Q.length-1)||cnt[key(q)]>1){ const c=new THREE.Mesh(new THREE.CircleGeometry(w/2,20),RM[kd]); c.rotation.x=-Math.PI/2; c.position.set(q[0],kd==='a'||kd==='p'?0.045:0.05,q[1]); c.receiveShadow=true; O.add(c); } }));
+    R.forEach(({w,kd,Q})=>Q.forEach((q,i)=>{ if((i>0&&i<Q.length-1)||cnt[key(q)]>1){ const c=new THREE.Mesh(new THREE.CircleGeometry(w/2,20),RM[kd]); c.rotation.x=-Math.PI/2; c.position.set(q[0],kd==='a'||kd==='p'?0.045:0.047,q[1]); c.receiveShadow=true; O.add(c); } }));
     const edges=Q=>{ const Lp=[],Rp=[]; return [Lp,Rp]; };
     const polys=R.map(({w,Q})=>{ const L=[],Rr=[]; Q.forEach((p,i)=>{ const a=Q[Math.max(0,i-1)], b=Q[Math.min(Q.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], k=Math.hypot(dx,dz)||1; L.push([p[0]-dz/k*w/2,p[1]+dx/k*w/2]); Rr.push([p[0]+dz/k*w/2,p[1]-dx/k*w/2]); }); return {L,R:Rr,poly:[...L,...Rr.slice().reverse()]}; });
     const inPoly=(x,z,P)=>{ let c=false; for(let i=0,j=P.length-1;i<P.length;j=i++){ const [xi,zi]=P[i],[xj,zj]=P[j]; if(((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi)+xi)) c=!c; } return c; };
@@ -4637,7 +4658,7 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     const pos=[], idx=[]; let n=0; const kw=0.18;
     R.forEach((r,ri)=>{ if(r.kd!=='a'&&r.kd!=='p') return; for(const side of [polys[ri].L,polys[ri].R]) for(let i=0;i<side.length-1;i++){ const a=side[i], b=side[i+1], d=Math.hypot(b[0]-a[0],b[1]-a[1]); if(d<0.05) continue; const m=Math.max(1,Math.ceil(d/0.8));
       const cq=r.Q, cx=(cq[i][0]+cq[i+1][0])/2, cz=(cq[i][1]+cq[i+1][1])/2;
-      for(let k=0;k<m;k++){ const t0=k/m, t1=(k+1)/m, x0=a[0]+(b[0]-a[0])*t0, z0=a[1]+(b[1]-a[1])*t0, x1=a[0]+(b[0]-a[0])*t1, z1=a[1]+(b[1]-a[1])*t1; if(near((x0+x1)/2,(z0+z1)/2,ri)) continue; if(KJ.some(q=>Math.hypot((x0+x1)/2-q[0],(z0+z1)/2-q[1])<7)) continue;
+      for(let k=0;k<m;k++){ const t0=k/m, t1=(k+1)/m, x0=a[0]+(b[0]-a[0])*t0, z0=a[1]+(b[1]-a[1])*t0, x1=a[0]+(b[0]-a[0])*t1, z1=a[1]+(b[1]-a[1])*t1; if(near((x0+x1)/2,(z0+z1)/2,ri)) continue; if(KJ.some(q=>Math.hypot((x0+x1)/2-q[0],(z0+z1)/2-q[1])<7)) continue; if(swD((x0+x1)/2,(z0+z1)/2)[0]<6.5) continue;
         // naar binnen verschoven (richting de hartlijn), zodat de weg niet breder wordt
         const ix=(cq[i][0]-a[0]), iz=(cq[i][1]-a[1]), il=Math.hypot(ix,iz)||1, ox=ix/il*kw, oz=iz/il*kw;
         pos.push(x0,0.052,z0, x1,0.052,z1, x0+ox,0.052,z0+oz, x1+ox,0.052,z1+oz); idx.push(n,n+2,n+1, n+1,n+2,n+3); n+=4; } } });
@@ -4734,7 +4755,7 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     { const sh=new THREE.Shape(PLAZA.map(([x,z])=>new THREE.Vector2(x,-z))); const g=new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI/2); const uv=g.attributes.uv, ps=g.attributes.position; for(let i=0;i<uv.count;i++) uv.setXY(i,ps.getX(i),ps.getZ(i)); const m=new THREE.Mesh(g,pavM); m.position.y=0.042; m.receiveShadow=true; O.add(m); }
     // binnen de poort: bestraat terrein met een rij auto's langs de westkant (luchtfoto)
     const INNER=LLq([[885,-1215],[891,-1067],[885,-1027],[852,-1013],[641,-1094],[552,-1134],[552,-1228],[808,-1295],[863,-1255]]);
-    { const sh=new THREE.Shape(INNER.map(([x,z])=>new THREE.Vector2(x,-z))); const g=new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI/2); const uv=g.attributes.uv, ps=g.attributes.position; for(let i=0;i<uv.count;i++) uv.setXY(i,ps.getX(i),ps.getZ(i)); const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:pavT,color:0xd8cbb4,roughness:.95,side:dbl})); m.position.y=0.04; m.receiveShadow=true; O.add(m); }
+    { const sh=new THREE.Shape(INNER.map(([x,z])=>new THREE.Vector2(x,-z))); const g=new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI/2); const uv=g.attributes.uv, ps=g.attributes.position; for(let i=0;i<uv.count;i++) uv.setXY(i,ps.getX(i),ps.getZ(i)); const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:pavT,color:0xd8cbb4,roughness:.95,side:dbl})); m.position.y=0.041; m.receiveShadow=true; O.add(m); }
     // paaltjes langs de stoeprand van het voorplein (foto IMG_3319: rij lage bruine paaltjes), niet op de zebrapaden
     { const bm=new THREE.MeshStandardMaterial({color:0x6b4a36,roughness:.8}), E=LLq([[958,-1182],[981,-1042],[1024,-981],[1064,-881]]), Z=[czLL([1064,-881]),czLL([939,-1279])];
       const bg=new THREE.CylinderGeometry(0.11,0.13,0.85,10), pos=[];

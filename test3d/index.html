@@ -4666,7 +4666,7 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     { /* 13 dec (Jurre, foto bij het kassagebouw): tussen het parkeerterrein en de weg zit een verhoogde rand, bij de inrit geel-wit geschilderd. Alleen waar de weg direct aan het parkeerterrein grenst (Suidwal St en de inrit/baanweg), open bij in- en uitritten */
       const PKP=D.pk.map(LLp), inPK=(x,z)=>PKP.some(P=>inPoly(x,z,P)), onRoad=(x,z)=>R.some((r,ri)=>(r.kd==='a'||r.kd==='p')&&inPoly(x,z,polys[ri].poly));
       const A0=czLL([1206,228]), KB=[[],[],[]];
-      const put=(x,z,ux,uz)=>{ const k=Math.hypot(x-A0[0],z-A0[1])<45?(Math.floor(KB[0].length+KB[1].length)%2):2; KB[k].push([x,z,Math.atan2(-uz,ux)]); };
+      const put=(x,z,ux,uz)=>{ const k=Math.hypot(x-A0[0],z-A0[1])<12?(Math.floor(KB[0].length+KB[1].length)%2):2; KB[k].push([x,z,Math.atan2(-uz,ux)]); };
       const walk=(Q,off,test)=>{ for(let i=0;i<Q.length-1;i++){ const a=Q[i], b=Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.05) continue; const ux=(b[0]-a[0])/L, uz=(b[1]-a[1])/L;
         for(let d=0.5;d<L;d+=1.0){ const px=a[0]+ux*d, pz=a[1]+uz*d; for(const sg of [1,-1]){ const nx=-uz*sg, nz=ux*sg, qx=px+nx*(off+0.9), qz=pz+nz*(off+0.9); if(!test(qx,qz,px,pz)) continue; put(px+nx*(off+0.15),pz+nz*(off+0.15),ux,uz); } } } };
       // Suidwal St (8 m asfalt): rand aan de kant van het parkeerterrein
@@ -4787,14 +4787,20 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     tower(czLL([902,-1183])); tower(czLL([984,-862]));
     // auto's: personenauto's (carrosserie + cabine), haaks op de rijbaan langs de wegen in de parkeerterreinen, nooit op een weg, pad of boom
     const carC=[0xf4f4f2,0xe2e4e6,0xc7cbd0,0x9aa0a6,0x3a5a8c,0xa32a35,0xf4f4f2,0x4b4f55,0xe8e6df,0x7d8792], body=[], seed={s:11}, rnd=()=>((seed.s=(seed.s*16807)%2147483647)/2147483647);
-    const RR=D.r.map(([w,kd,P])=>({w,kd,Q:LLp(P)})), TT=D.t.map(czLL), PK=D.pk.map(LLp);
+    const RR=D.r.map(([w,kd,P])=>({w,kd,Q:LLp(P)})), TT=D.t.map(czLL), PK=D.pk.map(LLp), CAPS=[];
     const JN=(()=>{ const c={}, o=[]; RR.forEach(r=>r.Q.forEach(q=>{ const k=Math.round(q[0]*10)+','+Math.round(q[1]*10); c[k]=(c[k]||0)+1; if(c[k]===2) o.push(q); })); RR.forEach(r=>{ if(r.kd==='a'){ o.push(r.Q[0]); o.push(r.Q[r.Q.length-1]); } }); return o; })();
     const sd=(x,z,a,b)=>{ const dx=b[0]-a[0], dz=b[1]-a[1], L2=dx*dx+dz*dz||1, t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/L2)); return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz); };
     const free=(x,z,ry)=>{ const ca=Math.cos(ry), sa=Math.sin(ry); const corners=[[-0.95,-2.25],[0.95,-2.25],[-0.95,2.25],[0.95,2.25],[0,0]].map(([u,v])=>[x+u*ca+v*sa, z-u*sa+v*ca]);
       for(const [cx,cz] of corners){ for(const r of RR) for(let i=0;i<r.Q.length-1;i++) if(sd(cx,cz,r.Q[i],r.Q[i+1])<r.w/2+0.25) return false; }
       if(TT.some(t=>Math.hypot(t[0]-x,t[1]-z)<1.3)) return false; if(JN.some(q=>Math.hypot(q[0]-x,q[1]-z)<9)) return false; if(body.some(b=>Math.hypot(b[0]-x,b[1]-z)<2.45)) return false; if(inP(x,z,dcTrackPoly())) return false; return true; };
     for(const r of RR){ if(r.kd!=='a') continue; for(let i=0;i<r.Q.length-1;i++){ const a=r.Q[i], b=r.Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<3) continue; const ux=(b[0]-a[0])/L, uz=(b[1]-a[1])/L;
-      for(const sg of [1,-1]) for(let t=1.4;t<L-1.4;t+=2.6){ const off=r.w/2+2.6, x=a[0]+ux*t-uz*off*sg, z=a[1]+uz*t+ux*off*sg; if(!PK.some(P=>inP(x,z,P))) continue; const ry=Math.atan2(-uz,ux); if(rnd()<0.28) continue; if(free(x,z,ry)) body.push([x,z,ry]); } } }
+      for(const sg of [1,-1]){ let t0=null, t1=null; for(let t=1.4;t<L-1.4;t+=2.6){ const off=r.w/2+2.6, x=a[0]+ux*t-uz*off*sg, z=a[1]+uz*t+ux*off*sg; if(!PK.some(P=>inP(x,z,P))) continue; const ry=Math.atan2(-uz,ux); if(rnd()<0.28) continue; if(free(x,z,ry)){ body.push([x,z,ry]); if(t0===null) t0=t; t1=t; } }
+        if(t0!==null) for(const tc of [t0-2.1,t1+2.1]) CAPS.push([a[0]+ux*tc,a[1]+uz*tc,-uz*sg,ux*sg,r.w/2+0.5]); } } }
+    { /* 14 dec (Jurre, Street View apr 2024): elke rij vakken eindigt bij de rijbaan met een verhoogde kop die geel-wit geschilderd is; langs de lange kanten gewone grijze banden */
+      const yb=[[],[]]; CAPS.forEach(([cx,cz,nx,nz,o0])=>{ if(!PK.some(P=>inP(cx+nx*(o0+2),cz+nz*(o0+2),P))) return; for(let k=0;k<5;k++){ const o=o0+0.5+k*0.95, x=cx+nx*o, z=cz+nz*o; if(RR.some(q=>{ for(let i=0;i<q.Q.length-1;i++) if(sd(x,z,q.Q[i],q.Q[i+1])<q.w/2+0.1) return true; return false; })) continue; yb[k%2].push([x,z,Math.atan2(-nz,nx)]); } });
+      const g=new THREE.BoxGeometry(0.95,0.15,0.35); g.translate(0,0.075,0);
+      [0xe9b52c,0xf1f0ea].forEach((c,k)=>{ if(!yb[k].length) return; const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.85}),yb[k].length), o=new THREE.Object3D();
+        yb[k].forEach(([x,z,ry],i)=>{ o.rotation.set(0,ry,0); o.position.set(x,0.03,z); o.updateMatrix(); im.setMatrixAt(i,o.matrix); }); im.receiveShadow=im.castShadow=true; O.add(im); }); }
     { const A=czLL([800,-1205]), B=czLL([665,-1250]), L=Math.hypot(B[0]-A[0],B[1]-A[1]), ry=Math.atan2(B[1]-A[1],-(B[0]-A[0])); for(let t=1.3;t<L-1;t+=2.6){ const x=A[0]+(B[0]-A[0])*t/L, z=A[1]+(B[1]-A[1])*t/L; if(rnd()<0.2) continue; if(free(x,z,ry+Math.PI/2)) body.push([x,z,ry+Math.PI/2]); } } // binnen de poort (luchtfoto: rij auto's)
     { /* 14 dec (Jurre, foto IMG_3325 + satelliet): langs het baanhek, tussen de baanweg en het hek, staat ten zuiden van het kassagebouw een rij auto's in de lengte onder de bomen, op een verharde strook. Hek en weg blijven waar ze zijn */
       const ri=D.r.findIndex(r=>r[1]==='a'&&r[2][0][0]===1206&&r[2][0][1]===228), r=RR[ri], FN=LLp(D.f.find(f=>f[0]===1305942063)[1]);
@@ -4812,7 +4818,7 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
           if(rnd2()<0.15) continue; if(freeF(x,z,ry)) body.push([x,z,ry]); } }
       if(Lr.length>2) vPoly(O,[...Lr,...Rr.reverse()],0.043,mat(0x77746d)); }
     { /* 14 dec (Jurre): geen verhoogde rand vlak voor een geparkeerde auto */ const z0=new THREE.Matrix4().makeScale(0,0,0);
-      O.children.filter(o=>o.userData.kerb).forEach(im=>{ let h=0; im.userData.kerb.forEach(([x,z],i)=>{ if(body.some(b=>Math.hypot(b[0]-x,b[1]-z)<3.4)){ im.setMatrixAt(i,z0); h++; } }); if(h) im.instanceMatrix.needsUpdate=true; }); }
+      O.children.filter(o=>o.userData.kerb).forEach(im=>{ let h=0; im.userData.kerb.forEach(([x,z],i)=>{ if(body.some(b=>Math.hypot(b[0]-x,b[1]-z)<2.3)){ im.setMatrixAt(i,z0); h++; } }); if(h) im.instanceMatrix.needsUpdate=true; }); }
     if(body.length){ const bG=new THREE.BoxGeometry(1.8,0.75,4.3), cG=new THREE.BoxGeometry(1.56,0.5,1.9), bM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.4}), cM=new THREE.MeshStandardMaterial({color:0x6c7a86,roughness:.15,metalness:.3});
       const bI=new THREE.InstancedMesh(bG,bM,body.length), cI=new THREE.InstancedMesh(cG,cM,body.length), o=new THREE.Object3D(), col=new THREE.Color();
       body.forEach(([x,z,ry],i)=>{ o.rotation.set(0,ry,0); o.position.set(x,0.6,z); o.updateMatrix(); bI.setMatrixAt(i,o.matrix); col.setHex(carC[Math.floor(rnd()*carC.length)]); bI.setColorAt(i,col);

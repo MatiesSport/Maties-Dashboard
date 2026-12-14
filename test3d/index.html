@@ -4796,6 +4796,21 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     for(const r of RR){ if(r.kd!=='a') continue; for(let i=0;i<r.Q.length-1;i++){ const a=r.Q[i], b=r.Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<3) continue; const ux=(b[0]-a[0])/L, uz=(b[1]-a[1])/L;
       for(const sg of [1,-1]) for(let t=1.4;t<L-1.4;t+=2.6){ const off=r.w/2+2.6, x=a[0]+ux*t-uz*off*sg, z=a[1]+uz*t+ux*off*sg; if(!PK.some(P=>inP(x,z,P))) continue; const ry=Math.atan2(-uz,ux); if(rnd()<0.28) continue; if(free(x,z,ry)) body.push([x,z,ry]); } } }
     { const A=czLL([800,-1205]), B=czLL([665,-1250]), L=Math.hypot(B[0]-A[0],B[1]-A[1]), ry=Math.atan2(B[1]-A[1],-(B[0]-A[0])); for(let t=1.3;t<L-1;t+=2.6){ const x=A[0]+(B[0]-A[0])*t/L, z=A[1]+(B[1]-A[1])*t/L; if(rnd()<0.2) continue; if(free(x,z,ry+Math.PI/2)) body.push([x,z,ry+Math.PI/2]); } } // binnen de poort (luchtfoto: rij auto's)
+    { /* 14 dec (Jurre, foto IMG_3325 + satelliet): langs het baanhek, tussen de baanweg en het hek, staat ten zuiden van het kassagebouw een rij auto's in de lengte onder de bomen, op een verharde strook. Hek en weg blijven waar ze zijn */
+      const ri=D.r.findIndex(r=>r[1]==='a'&&r[2][0][0]===1206&&r[2][0][1]===228), r=RR[ri], FN=LLp(D.f.find(f=>f[0]===1305942063)[1]);
+      const fD=(x,z)=>{ let m=1e9; for(let i=0;i<FN.length-1;i++) m=Math.min(m,sd(x,z,FN[i],FN[i+1])); return m; };
+      const Lr=[], Rr=[], sd2={s:29}, rnd2=()=>((sd2.s=(sd2.s*16807)%2147483647)/2147483647);
+      const freeF=(x,z,ry)=>{ const ca=Math.cos(ry), sa=Math.sin(ry); const corners=[[-0.9,-2.1],[0.9,-2.1],[-0.9,2.1],[0.9,2.1],[0,0]].map(([u,v])=>[x+u*ca+v*sa, z-u*sa+v*ca]);
+        for(const [cx,cz] of corners){ for(const q of RR) for(let i=0;i<q.Q.length-1;i++) if(sd(cx,cz,q.Q[i],q.Q[i+1])<q.w/2-0.05) return false; if(fD(cx,cz)<0.12) return false; }
+        if(TT.some(t=>Math.hypot(t[0]-x,t[1]-z)<1.6)) return false; if(JN.some(q=>Math.hypot(q[0]-x,q[1]-z)<9)) return false; if(body.some(b=>Math.hypot(b[0]-x,b[1]-z)<2.45)) return false; return true; };
+      for(let i=0;i<r.Q.length-1;i++){ const a=r.Q[i], b=r.Q[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<3) continue; const ux=(b[0]-a[0])/L, uz=(b[1]-a[1])/L, raw=D.r[ri][2][i];
+        if(raw[0]>970) continue; /* alleen het lange rechte stuk langs de baan (vanaf ca. 25 m ten zuiden van het kassagebouw) */
+        let sg=1; { const x=a[0]+ux*L/2-uz*4, z=a[1]+uz*L/2+ux*4; if(PK.some(P=>inP(x,z,P))) sg=-1; }
+        const nx=-uz*sg, nz=ux*sg;
+        for(let t=(raw[0]>900?14:0);t<=L;t+=2){ const px=a[0]+ux*t, pz=a[1]+uz*t, df=fD(px+nx*4,pz+nz*4)+4; if(df>12) continue; const o1=r.w/2, o2=Math.max(o1+1,Math.min(df-0.35,o1+5.2)); Lr.push([px+nx*o1,pz+nz*o1]); Rr.push([px+nx*o2,pz+nz*o2]); }
+        for(let t=(raw[0]>900?16:2.8);t<L-2.8;t+=5.6){ const px=a[0]+ux*t, pz=a[1]+uz*t, df=fD(px+nx*4,pz+nz*4)+4, off=(r.w/2+df)/2; if(df-r.w/2<2.4) continue; /* auto midden tussen wegrand en hek, in de lengte (satelliet: strook is te smal voor haaks parkeren) */ const x=px+nx*off, z=pz+nz*off, ry=Math.atan2(-uz,ux)+Math.PI/2;
+          if(rnd2()<0.15) continue; if(freeF(x,z,ry)) body.push([x,z,ry]); } }
+      if(Lr.length>2) vPoly(O,[...Lr,...Rr.reverse()],0.043,mat(0x77746d)); }
     if(body.length){ const bG=new THREE.BoxGeometry(1.8,0.75,4.3), cG=new THREE.BoxGeometry(1.56,0.5,1.9), bM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.4}), cM=new THREE.MeshStandardMaterial({color:0x6c7a86,roughness:.15,metalness:.3});
       const bI=new THREE.InstancedMesh(bG,bM,body.length), cI=new THREE.InstancedMesh(cG,cM,body.length), o=new THREE.Object3D(), col=new THREE.Color();
       body.forEach(([x,z,ry],i)=>{ o.rotation.set(0,ry,0); o.position.set(x,0.6,z); o.updateMatrix(); bI.setMatrixAt(i,o.matrix); col.setHex(carC[Math.floor(rnd()*carC.length)]); bI.setColorAt(i,col);

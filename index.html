@@ -4673,10 +4673,10 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
       walk(SW,4.0,(qx,qz)=>inPK(qx,qz)&&Math.sign(swSide(qx,qz))===inSide&&!onRoad(qx,qz));
       // inrit langs het kassagebouw en de baanweg: alleen de kant van het parkeerterrein, niet bij aftakkingen
       R.forEach((r,ri)=>{ const P=D.r[ri][2]; if(r.kd!=='a'||P[0][0]!==1206||P[0][1]!==228) return;
-        walk(r.Q,r.w/2,(qx,qz,px,pz)=>inPK(qx,qz)&&swD(qx,qz)[0]>5.8&&!R.some((o,oi)=>oi!==ri&&(o.kd==='a'||o.kd==='p')&&inPoly(qx,qz,polys[oi].poly))); });
+        walk(r.Q.slice(0,2),r.w/2,(qx,qz,px,pz)=>inPK(qx,qz)&&swD(qx,qz)[0]>5.8&&!R.some((o,oi)=>oi!==ri&&(o.kd==='a'||o.kd==='p')&&inPoly(qx,qz,polys[oi].poly))); });
       const g=new THREE.BoxGeometry(1.0,0.15,0.3); g.translate(0,0.075,0);
       [0xe9b52c,0xf1f0ea,0xbdb9b0].forEach((c,k)=>{ if(!KB[k].length) return; const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.85}),KB[k].length), m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler();
-        KB[k].forEach(([x,z,ry],i)=>{ q.setFromEuler(e.set(0,ry,0)); m4.compose(new THREE.Vector3(x,0.03,z),q,new THREE.Vector3(1.02,1,1)); im.setMatrixAt(i,m4); }); im.castShadow=im.receiveShadow=true; O.add(im); }); } }
+        KB[k].forEach(([x,z,ry],i)=>{ q.setFromEuler(e.set(0,ry,0)); m4.compose(new THREE.Vector3(x,0.03,z),q,new THREE.Vector3(1.02,1,1)); im.setMatrixAt(i,m4); }); im.castShadow=im.receiveShadow=true; im.userData.kerb=KB[k]; O.add(im); }); } }
   // tribunetreden (bleachers) als lage blokken
   D.bl.forEach(P=>{ const Q=LLp(P), sh=new THREE.Shape(); Q.forEach((q,i)=>i?sh.lineTo(q[0],-q[1]):sh.moveTo(q[0],-q[1])); const g=new THREE.ExtrudeGeometry(sh,{depth:0.9,bevelEnabled:false}); g.rotateX(-Math.PI/2); const m=new THREE.Mesh(g,BLm); m.castShadow=m.receiveShadow=true; O.add(m); });
   // gebouwen: blokken op de kaartomtrek; dakkleur gemeten op de luchtfoto (mediaan binnen de omtrek), gevels licht
@@ -4811,6 +4811,8 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
         for(let t=(raw[0]>900?16:2.8);t<L-2.8;t+=5.6){ const px=a[0]+ux*t, pz=a[1]+uz*t, df=fD(px+nx*4,pz+nz*4)+4, off=(r.w/2+df)/2; if(df-r.w/2<2.4) continue; /* auto midden tussen wegrand en hek, in de lengte (satelliet: strook is te smal voor haaks parkeren) */ const x=px+nx*off, z=pz+nz*off, ry=Math.atan2(-uz,ux)+Math.PI/2;
           if(rnd2()<0.15) continue; if(freeF(x,z,ry)) body.push([x,z,ry]); } }
       if(Lr.length>2) vPoly(O,[...Lr,...Rr.reverse()],0.043,mat(0x77746d)); }
+    { /* 14 dec (Jurre): geen verhoogde rand vlak voor een geparkeerde auto */ const z0=new THREE.Matrix4().makeScale(0,0,0);
+      O.children.filter(o=>o.userData.kerb).forEach(im=>{ let h=0; im.userData.kerb.forEach(([x,z],i)=>{ if(body.some(b=>Math.hypot(b[0]-x,b[1]-z)<3.4)){ im.setMatrixAt(i,z0); h++; } }); if(h) im.instanceMatrix.needsUpdate=true; }); }
     if(body.length){ const bG=new THREE.BoxGeometry(1.8,0.75,4.3), cG=new THREE.BoxGeometry(1.56,0.5,1.9), bM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.4}), cM=new THREE.MeshStandardMaterial({color:0x6c7a86,roughness:.15,metalness:.3});
       const bI=new THREE.InstancedMesh(bG,bM,body.length), cI=new THREE.InstancedMesh(cG,cM,body.length), o=new THREE.Object3D(), col=new THREE.Color();
       body.forEach(([x,z,ry],i)=>{ o.rotation.set(0,ry,0); o.position.set(x,0.6,z); o.updateMatrix(); bI.setMatrixAt(i,o.matrix); col.setHex(carC[Math.floor(rnd()*carC.length)]); bI.setColorAt(i,col);

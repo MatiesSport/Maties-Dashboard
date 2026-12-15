@@ -4757,6 +4757,13 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
             pts.forEach((q,i)=>{ if(r3()>0.3) return; const r=0.25+r3()*0.25; if(!inBed(q[0]+r*0.7,q[1])||!inBed(q[0]-r*0.7,q[1])||!inBed(q[0],q[1]+r*0.7)||!inBed(q[0],q[1]-r*0.7)) return; const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),shM[i%3]); m.position.set(q[0],r*0.5,q[1]); m.scale.y=0.7; m.castShadow=true; O.add(m); });
             const lq=[-224.3,-203.1]; if(inBed(lq[0],lq[1])){ const lpM=new THREE.MeshStandardMaterial({color:0xc9ccc8,metalness:.4,roughness:.5}); const pl=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,3.6,8),lpM); pl.position.set(lq[0],1.8,lq[1]); pl.castShadow=true; O.add(pl);
               const hd=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.14,0.45,10),new THREE.MeshStandardMaterial({color:0xe9ebe6,emissive:0x222018,roughness:.4})); hd.position.set(lq[0],3.8,lq[1]); O.add(hd); const cap=new THREE.Mesh(new THREE.ConeGeometry(0.24,0.18,10),lpM); cap.position.set(lq[0],4.12,lq[1]); O.add(cap); } } }
+          { /* rotonde-eiland (Street View mei 2026): witte opstaande rand, lage struiken en gele paaltjes langs de rand; bovenaanzicht blijft een groen rondje */
+            const C=[-295.6,-207.7], kM=new THREE.MeshStandardMaterial({color:0xdcdad3,roughness:.8});
+            const kb=new THREE.Mesh(new THREE.CylinderGeometry(4.03,4.03,0.27,40,1,true),kM); kb.position.set(C[0],0.135,C[1]); O.add(kb);
+            const kt=new THREE.Mesh(new THREE.RingGeometry(3.75,4.03,40),kM); kt.rotation.x=-Math.PI/2; kt.position.set(C[0],0.252,C[1]); O.add(kt);
+            const shM=[0x55703f,0x678149,0x4c6638].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1,flatShading:true})); let sd=11; const r3=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
+            for(let k=0;k<16;k++){ const an=r3()*Math.PI*2, rr=0.6+r3()*2.4, r=0.35+r3()*0.3; const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r,1),shM[k%3]); m.position.set(C[0]+Math.cos(an)*rr,0.25+r*0.45,C[1]+Math.sin(an)*rr); m.scale.y=0.65; m.castShadow=true; O.add(m); }
+            const yM=new THREE.MeshStandardMaterial({color:0xe0b42a,roughness:.6}); for(let k=0;k<8;k++){ const an=k*Math.PI/4+0.3, b=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.5,8),yM); b.position.set(C[0]+Math.cos(an)*3.5,0.5,C[1]+Math.sin(an)*3.5); O.add(b); } }
       }
     } }
   // tribunetreden (bleachers) als lage blokken

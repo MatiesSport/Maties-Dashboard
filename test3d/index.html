@@ -4996,6 +4996,16 @@ function addDCTrack(group){
     sign.position.set(X(RF)+Math.sign(X(1))*0.12,yF-0.35,Z(um)); sign.rotation.y=faceTrack; G.add(sign);
     for(let u=SU0+2;u<=SU1-2;u+=9.5){ box(u,yB/2,RB,0.45,yB,0.45,M.steel); const a=L(u,RB), m=L(u,VR), b=L(u,RF); vBeam(G,[a[0],yB-0.3,a[1]],[m[0],yR-0.3,m[1]],0.25,0.5,M.steel); vBeam(G,[m[0],yR-0.3,m[1]],[b[0],yF-0.3,b[1]],0.25,0.5,M.steel); } }
   for(let u=SU0+6;u<SU1-4;u+=13){ const dr=new THREE.Mesh(new THREE.PlaneGeometry(2,2.3),M.dark); dr.position.set(X(VB-0.42),1.15,Z(u)); dr.rotation.y=-faceTrack; G.add(dr); } // deuren achterkant
+  { /* Maties 15 dec (Street View tribune-achterkant dec 2014, 'wat er staat gedetailleerder'): op de bestaande achterwand witte ramen met vensterbank in twee rijen, regenpijpen, ingangsbordjes boven de deuren en groene nooduitgangbordjes; alleen vlakken op de gevel, bovenaanzicht gelijk */
+    const winT=canvasTex(64,80,g=>{ g.fillStyle='#f1efe8'; g.fillRect(0,0,64,80); g.fillStyle='#3b4a52'; g.fillRect(6,6,24,30); g.fillRect(34,6,24,30); g.fillRect(6,40,24,34); g.fillRect(34,40,24,34); g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(8,8,8,26); g.fillRect(36,42,8,30); });
+    const wM=new THREE.MeshStandardMaterial({map:winT,roughness:.5}), sillM=new THREE.MeshStandardMaterial({color:0xece9e0,roughness:.8}), pipeM=new THREE.MeshStandardMaterial({color:0x6f7f68,roughness:.7}), exM=new THREE.MeshStandardMaterial({map:canvasTex(64,48,g=>{ g.fillStyle='#1f8a4c'; g.fillRect(0,0,64,48); g.fillStyle='#fff'; g.fillRect(6,6,22,36); g.fillStyle='#1f8a4c'; g.beginPath(); g.arc(17,13,4,0,7); g.fill(); g.fillRect(14,18,6,14); }),emissive:0x0a2a14});
+    const vO=VB-0.415, dU=[]; for(let u=SU0+6;u<SU1-4;u+=13) dU.push(u); const bU=[]; for(let u=SU0+3;u<SU1-1;u+=7) bU.push(u);
+    const put=(u,y,w,h,m,dv=0)=>{ const q=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m); q.position.set(X(vO-dv),y,Z(u)); q.rotation.y=-faceTrack; G.add(q); return q; };
+    const free=(u,hw)=>!dU.some(d=>Math.abs(u-d)<1.0+hw+0.4)&&!bU.some(b=>Math.abs(u-b)<0.25+hw+0.3);
+    for(let u=SU0+1.2;u<SU1-1;u+=2.3){ if(free(u,0.55)){ put(u,1.75,1.0,1.25,wM); box(u,1.1,vO-0.06,1.2,0.07,0.14,sillM); }
+      if(free(u,0.5)&&u>SU0+2&&u<SU1-2){ put(u,4.9,0.9,1.0,wM); box(u,4.37,vO-0.06,1.1,0.07,0.14,sillM); } }
+    bU.forEach(b=>{ box(b+0.45,(YT+1.2)/2,vO-0.06,0.09,YT+1.2,0.09,pipeM); });
+    dU.forEach((d,i)=>{ const sg=new THREE.MeshStandardMaterial({map:textTex('INGANG',512,96,'#f4f2ec','#1c1c1c','700 50px Inter, Arial, sans-serif')}); put(d+0.4,2.75,1.8,0.34,sg,0.01); put(d+1.45,2.0,0.36,0.27,exM,0.01); }); }
   { // kopgevels: groene beplating onder de schuine zitting, daarboven een grote glaswand tot onder het zadeldak (Street View vanaf het plein)
     for(const [su,dz] of [[SU1,0.25],[SU0,-0.25]]){ const uu=su+dz, P=(v,y)=>{ const q=L(uu,v); return [q[0],y,q[1]]; };
       const tri=(pts,m)=>{ const pos=[].concat(...pts), idx=[]; for(let i=1;i<pts.length-1;i++) idx.push(0,i,i+1); const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setIndex(idx); g.computeVertexNormals(); const o=new THREE.Mesh(g,m); o.material.side=THREE.DoubleSide; G.add(o); };

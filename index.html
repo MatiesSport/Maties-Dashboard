@@ -4809,7 +4809,11 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
     { const e=[czLL([1154,163]),czLL([1062,196])]; // oostgevel langs de inrit
       plane(e[0],e[1],0.18,0.36,2.0,2.75,new THREE.MeshStandardMaterial({map:sT,roughness:.6}),0.03,KQ);
       plane(e[0],e[1],0.48,0.58,0,2.1,new THREE.MeshStandardMaterial({map:dT,roughness:.6,metalness:.3}),0.03,KQ);
-      plane(e[0],e[1],0.40,0.41,0,kh-0.45,pipeM,0.04,KQ); }
+      plane(e[0],e[1],0.40,0.41,0,kh-0.45,pipeM,0.04,KQ);
+      { /* Maties 15 dec (Street View apr 2024): drie putdeksels in het trottoir langs de oostgevel, plat (bovenaanzicht alleen kleur) */
+        let cx=0,cz=0; KQ.forEach(q=>{cx+=q[0];cz+=q[1];}); cx/=KQ.length; cz/=KQ.length; const L=Math.hypot(e[1][0]-e[0][0],e[1][1]-e[0][1]); let nx=(e[1][1]-e[0][1])/L, nz=-(e[1][0]-e[0][0])/L; const mx=(e[0][0]+e[1][0])/2, mz=(e[0][1]+e[1][1])/2; if(nx*(mx-cx)+nz*(mz-cz)<0){ nx=-nx; nz=-nz; }
+        const gT=canvasTex(64,64,g=>{ g.fillStyle='#8f8a80'; g.fillRect(0,0,64,64); g.fillStyle='#3a332c'; g.fillRect(8,8,48,48); g.fillStyle='#5a5047'; for(let y=12;y<56;y+=6) g.fillRect(10,y,44,2); }), gM=new THREE.MeshStandardMaterial({map:gT,roughness:.8});
+        for(const f of [0.22,0.5,0.8]){ const q=[e[0][0]+(e[1][0]-e[0][0])*f+nx*1.0, e[0][1]+(e[1][1]-e[0][1])*f+nz*1.0]; const gm=new THREE.Mesh(new THREE.PlaneGeometry(0.75,0.75),gM); gm.rotation.x=-Math.PI/2; gm.rotation.z=Math.atan2(nx,nz); gm.position.set(q[0],0.044,q[1]); gm.receiveShadow=true; O.add(gm); } } }
     // hoofdingang: bakstenen poortpilaren met witte getrapte top en hoge vlaggenmast, bordeauxrode band COETZENBURG boven het hek
     const gp=D.g[0].map(czLL), A=gp[0], B=gp[gp.length-1], brM=new THREE.MeshStandardMaterial({map:tex(RED,0.7/1.9,1/0.6),roughness:.95}), whM=new THREE.MeshStandardMaterial({color:0xf2f0ea,roughness:.8}), poleM=new THREE.MeshStandardMaterial({color:0xd9d9d4,metalness:.5,roughness:.4});
     const ry=Math.atan2(-(B[1]-A[1]),B[0]-A[0]);

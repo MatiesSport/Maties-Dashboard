@@ -4927,7 +4927,15 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
         O.add(wI); O.add(hI); O.add(tI); } } } }
   // bomen die op de kaart staan (niet op wegen of paden)
   if(D.t.length){ vTrees(O,D.t.map(czLL),0.9); // kroonkleur lichter groen zoals op Street View (apr 2024: oostkant en zuidkant)
-    const C=O.children.filter(o=>o.isInstancedMesh&&o.geometry.type==='IcosahedronGeometry').pop(), col=new THREE.Color(); if(C&&C.instanceColor){ C.material=C.material.clone(); C.material.color.set(0xffffff); for(let i=0;i<C.count;i++){ col.setHSL(0.25+0.04*((i*13)%5)/5,0.45,0.36+0.07*((i*7)%3)/3); C.setColorAt(i,col); } C.instanceColor.needsUpdate=true; } }
+    const C=O.children.filter(o=>o.isInstancedMesh&&o.geometry.type==='IcosahedronGeometry').pop(), col=new THREE.Color(); if(C&&C.instanceColor){ C.material=C.material.clone(); C.material.color.set(0xffffff); for(let i=0;i<C.count;i++){ col.setHSL(0.25+0.04*((i*13)%5)/5,0.45,0.36+0.07*((i*7)%3)/3); C.setColorAt(i,col); } C.instanceColor.needsUpdate=true; }
+    if(C){ /* Maties 15 dec (Jurre: 'wat er staat gedetailleerder'): brede, platte, onregelmatige schermkronen zoals op Street View (oostweg apr 2024) in plaats van bollen; zelfde plek, zelfde breedte van bovenaf. Plus drie gesplitste takken uit de stam de kroon in */
+      const g=new THREE.IcosahedronGeometry(3,2), P=g.attributes.position, hsh=(x,y,z)=>{ const v=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453; return v-Math.floor(v); };
+      for(let k=0;k<P.count;k++){ const x=P.getX(k), y=P.getY(k), z=P.getZ(k), f=0.9+0.1*hsh(Math.round(x*2),Math.round(y*2),Math.round(z*2)); let yy=y*0.52; if(yy>0) yy*=0.85; else yy*=1.1; P.setXYZ(k,x*f,yy+0.35,z*f); }
+      g.computeVertexNormals(); C.geometry=g;
+      const bG=new THREE.CylinderGeometry(0.11,0.17,1,6); bG.translate(0,0.5,0); const bI=new THREE.InstancedMesh(bG,new THREE.MeshStandardMaterial({color:0x4e3c2b,roughness:1}),C.count*3), M=new THREE.Matrix4(), pp=new THREE.Vector3(), qq=new THREE.Quaternion(), sc=new THREE.Vector3(), up=new THREE.Vector3(0,1,0), d=new THREE.Vector3(), q2=new THREE.Quaternion(), o=new THREE.Object3D();
+      for(let i=0;i<C.count;i++){ C.getMatrixAt(i,M); M.decompose(pp,qq,sc); const s=sc.z, y0=pp.y-1.9*s;
+        for(let j=0;j<3;j++){ const an=i*1.7+j*2.094; d.set(Math.cos(an)*1.5*s,1.5*s,Math.sin(an)*1.5*s); const L=d.length(); q2.setFromUnitVectors(up,d.clone().normalize()); o.position.set(pp.x,y0,pp.z); o.quaternion.copy(q2); o.scale.set(s,L,s); o.updateMatrix(); bI.setMatrixAt(i*3+j,o.matrix); } }
+      bI.castShadow=true; O.add(bI); } }
   return O; }
 function addDCTrack(group){
   const c0=[-33.94,18.87361], k=111320*Math.cos(c0[0]*Math.PI/180), c=DC_TRACK.c, oe=(c[1]-c0[1])*k, on=(c[0]-c0[0])*111320;

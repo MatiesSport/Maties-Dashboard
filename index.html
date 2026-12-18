@@ -3239,7 +3239,22 @@ const DC_SANDNE=[[-74.1,-86],[-74.1,-113],[-66,-116.5],[-58,-120],[-46,-126],[-3
 // geen geparkeerde auto's op de looppaden van de mensenstroom (volledige check 2 dec)
 // twee rugbyvelden ten westen van de hoofdtribune (luchtfoto; Jurre 2 dec: daar staan geen bomen). [x0,x1,z0,z1] grasvlak, modelcoordinaten
 const DC_WFIELDS=[[-162,-90,-172,-70],[-160,-102,-55,45]];
-function dcOnWField(x,z,m=0){ return DC_WFIELDS.some(([x0,x1,z0,z1])=>x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m); }
+// 18 dec (Jurre: 'hoe het rugbyveld overloopt in de parkeerplaats'): het noordelijke veld lag als rechthoek 0-6 m over de oostrand van het Coetzenburg-parkeerterrein
+// (zijlijn en gras over het asfalt). Nu volgens OpenStreetMap: gras = OSM-grasvlak (west = de rand van het parkeerterrein, oost afgekapt op x -90 zoals voorheen),
+// lijnen en palen = OSM-veld (way 'pitch'), dus ~6 m gras tussen parkeerterrein en zijlijn. DC_WFIELDS blijft de vrije zone voor bomen/auto's.
+const DC_WF1_GRASS=[[-162,-76.5],[-90,-70.4],[-90,-194.4],[-150.2,-194.7],[-152.9,-193.6],[-154.9,-192.2],[-155.9,-189.5],[-156.3,-183.6],[-158.1,-141.2]];
+const DC_WF1_PITCH=[[-156.3,-79.5],[-105.5,-73.4],[-94.6,-181.7],[-150.7,-181.8]]; // A-B en D-C = doodballijnen, A-D en B-C = zijlijnen
+function wf1Osm(fg,y0,turfM,wM,pM){ const [A,B,C,D]=DC_WF1_PITCH, P=(u,v)=>[0,1].map(k=>A[k]+u*(B[k]-A[k])+v*(D[k]-A[k])+u*v*(A[k]-B[k]+C[k]-D[k]));
+  const sh=new THREE.Shape(); DC_WF1_GRASS.forEach((q,i)=>i?sh.lineTo(q[0],-q[1]):sh.moveTo(q[0],-q[1]));
+  const g=new THREE.Mesh(new THREE.ShapeGeometry(sh),turfM); g.rotation.x=-Math.PI/2; g.position.y=y0; g.receiveShadow=true; fg.add(g);
+  const seg=(p,q)=>{ const dx=q[0]-p[0], dz=q[1]-p[1], m=new THREE.Mesh(new THREE.PlaneGeometry(0.12,Math.hypot(dx,dz)),wM); m.rotation.order='YXZ'; m.rotation.y=Math.atan2(dx,dz); m.rotation.x=-Math.PI/2; m.position.set((p[0]+q[0])/2,y0+0.02,(p[1]+q[1])/2); fg.add(m); };
+  const L=Math.hypot(D[0]-A[0],D[1]-A[1]), ig=5/L, t22=(5+22)/L;
+  seg(P(0,0),P(0,1)); seg(P(1,0),P(1,1)); for(const v of [0,ig,t22,0.5,1-t22,1-ig,1]) seg(P(0,v),P(1,v));
+  for(const v of [ig,1-ig]){ const c=P(0.5,v), e=P(0.6,v), l=Math.hypot(e[0]-c[0],e[1]-c[1]), ux=(e[0]-c[0])/l, uz=(e[1]-c[1])/l;
+    for(const s of [-2.8,2.8]){ const u=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.11,12,8),pM); u.position.set(c[0]+ux*s,y0+6,c[1]+uz*s); u.castShadow=true; fg.add(u); }
+    const cb=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,5.6,8),pM); cb.rotation.order='YXZ'; cb.rotation.y=Math.atan2(ux,uz); cb.rotation.x=Math.PI/2; cb.position.set(c[0],y0+3,c[1]); fg.add(cb); } }
+function dcOnWField(x,z,m=0){ return DC_WFIELDS.some(([x0,x1,z0,z1])=>x>x0-m&&x<x1+m&&z>z0-m&&z<z1+m) || inPoly(x,z,dcWF1Zone(m)); }
+function dcWF1Zone(m){ const k='z'+m; if(!dcWF1Zone[k]){ const Q=DC_WF1_PITCH, cx=Q.reduce((a,q)=>a+q[0],0)/4, cz=Q.reduce((a,q)=>a+q[1],0)/4; dcWF1Zone[k]=Q.map(([x,z])=>{ const l=Math.hypot(x-cx,z-cz); return [x+(x-cx)/l*m*1.4,z+(z-cz)/l*m*1.4]; }); } return dcWF1Zone[k]; } // ook het OSM-veld (incl. doodbalgebied) vrij van bomen
 function dcNearFlow(x,z,r){ const D=(typeof FLOW_DEF!=='undefined')&&FLOW_DEF.danie; if(!D) return false; for(const [,p] of D.paths) for(let i=0;i<p.length-1;i++){ const [ax,az]=p[i],[bx,bz]=p[i+1], dx=bx-ax, dz=bz-az, L2=dx*dx+dz*dz, t=L2?Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/L2)):0; if(Math.hypot(ax+dx*t-x,az+dz*t-z)<r) return true; } return false; }
 // ---- echte omgeving Danie Craven (Jurre 3 dec 'nog nauwkeuriger'): hoogte uit hoogtedata (SRTM via Terrarium-tegels, t.o.v. het veld, x0,86 = modelschaal),
 // begroeiing/paden/stuwmeer uit de luchtfoto (Esri z18, 4 m-raster, 16 kleuren), en de horizon (Stellenbosch Mountain, Jonkershoek, Simonsberg) per halve graad in 4 afstandsbanden
@@ -4226,6 +4241,7 @@ function buildDanieCraven(group, scenery){
   { const wM=new THREE.MeshBasicMaterial({color:0xf2f2ee}), pM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.6}), turfM=new THREE.MeshStandardMaterial({color:0x6a9e45,roughness:1});
     DC_WFIELDS.forEach(([x0,x1,z0,z1],n)=>{ const fx=(x0+x1)/2, fz=(z0+z1)/2, hw=(x1-x0)/2-3, hl=(z1-z0)/2-8, ig=5, y0=0.03, fg=new THREE.Group(); fg.userData.noLift=true;
       const flat=(w,l,x,y,z,m)=>{ const q=new THREE.Mesh(new THREE.PlaneGeometry(w,l),m); q.rotation.x=-Math.PI/2; q.position.set(x,y,z); fg.add(q); return q; };
+      if(n===0){ wf1Osm(fg,y0,turfM,wM,pM); group.add(fg); register(fg,'rugbyWest1','Rugby field north (half used as VIP parking)'); return; }
       flat(x1-x0,z1-z0,fx,y0,fz,turfM).receiveShadow=true;
       const ln=(a0,b0,a1,b1)=>flat(Math.max(0.12,Math.abs(a1-a0)),Math.max(0.12,Math.abs(b1-b0)),fx+(a0+a1)/2,y0+0.02,fz+(b0+b1)/2,wM);
       ln(-hw,-hl-ig,-hw,hl+ig); ln(hw,-hl-ig,hw,hl+ig); for(const zz of [-hl-ig,-hl,-hl+22,0,hl-22,hl,hl+ig]) ln(-hw,zz,hw,zz);
@@ -4386,7 +4402,7 @@ function buildDanieCraven(group, scenery){
         const tr=new THREE.Mesh(new THREE.BoxGeometry(4,2.5,40),wallM); tr.position.set(-259,1.25,-2); tr.castShadow=true; group.add(tr); }
       // parkeerterrein ten zuiden van het Coetzenburg Centre, tussen de bomen
       flat(-183,22,44,26,asph,0.046);
-      for(let x=-202;x<=-164;x+=2.6) for(const z of [14,28]) if(rn()<0.55) car(x,z,Math.PI/2);
+      for(let x=-202;x<=-164;x+=2.6) for(const z of [14,28]) if(rn()<0.55) car(x,z,0); /* 18 dec: haaks (was in de lengte, 4,3 m lang op 2,6 m afstand -> auto's in elkaar) */
       for(const [x,z] of [[-196,21],[-186,21],[-176,21],[-168,30],[-200,32]]){ tree(x,z,0.85); const gi=new THREE.Mesh(new THREE.CircleGeometry(2.2,20),new THREE.MeshStandardMaterial({color:0x6f8f4a,roughness:1})); gi.rotation.x=-Math.PI/2; gi.position.set(x,0.06,z); group.add(gi); } // boomvak: rond grasperkje onder elke boom
       { const b1=new THREE.Mesh(new THREE.BoxGeometry(2.6,3.2,12),new THREE.MeshStandardMaterial({color:0xf0f0ee,roughness:.4})); b1.position.set(-163,1.8,9); b1.castShadow=true; group.add(b1); } // bus
       // toegang tot dit terrein vanaf de weg, langs de noordkant van het zwembad
@@ -4727,7 +4743,7 @@ function buildCZOSM(group){ const O=new THREE.Group(); O.name='czOSM'; group.add
           const s1=swD(F1[0],F1[1]), n1=[-s1[4]*inSide,s1[3]*inSide], S1=[s1[1]+n1[0]*4.0,s1[2]+n1[1]*4.0], S2=[a[0]+nW[0]*w/2,a[1]+nW[1]*w/2];
           const s2=swD(S2[0],S2[1]), n2=[-s2[4]*inSide,s2[3]*inSide], S2e=[s2[1]+n2[0]*4.0+nW[0]*0,s2[2]+n2[1]*4.0];
           const pv=[F1,B1,B2,edge(B2),edge([S2e[0],S2e[1]]),S2e,S1]; vPoly(O,pv,0.041,mat(0xbdb6a8));
-          const band=new THREE.MeshStandardMaterial({color:0xb07a5a,roughness:.95,side:dbl}); vRibbon(O,[edge(B2),edge(S2e)].map(p=>[p[0]+nW[0]*0.35,p[1]+nW[1]*0.35]),0.5,0.0425,band); } }
+          const band=new THREE.MeshStandardMaterial({color:0xb07a5a,roughness:.95,side:dbl,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); /* 18 dec: trottoir eronder heeft polygonOffset -1, zonder dit viel de band op afstand weg */ vRibbon(O,[edge(B2),edge(S2e)].map(p=>[p[0]+nW[0]*0.35,p[1]+nW[1]*0.35]),0.5,0.0425,band); } }
       // rode streep langs beide randen van Suidwal St voor Coetzenburg (Street View apr 2024), onderbroken bij in- en uitritten
       { const pos=[], idx=[]; let n=0;
         const SM=(pts=>{ const out=[]; for(let i=0;i<pts.length-1;i++){ const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)]; for(let t=0;t<1;t+=0.125){ const t2=t*t,t3=t2*t; out.push([0,1].map(k=>0.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3))); } } out.push(pts[pts.length-1]); return out; })(SW);

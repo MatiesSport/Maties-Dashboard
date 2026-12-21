@@ -1783,7 +1783,7 @@ const DHL_SAFETY=[['aid',0,-116.4,'Medical office, Level 02 north core (next to 
   ['acc',-50,0,'Athlete access (players\' tunnel) on the west side. Official Level 00 and 02 floor plans.']].map(([t,x,z,n])=>({t,x,z,n}));
 function dhlLL(x,z){ const V=STADIUMS.dhl, t=-(V.rot||0)*Math.PI/180, c=V.center, kk=111320*Math.cos(c[0]*Math.PI/180), X=x*Math.cos(t)+z*Math.sin(t), Z=-x*Math.sin(t)+z*Math.cos(t); return [c[0]-Z/111320, c[1]+X/kk]; }
 const safetyLayer=L.layerGroup();
-function drawSafety(){ safetyLayer.clearLayers(); const vid=worldId(curVenue()); if(vid!=='danie'&&vid!=='dhl') return;
+function drawSafety(){ safetyLayer.clearLayers(); const vid=curVenue().id; if(vid!=='danie'&&vid!=='dhl') return; /* 21 dec: niet bij Coetzenburg (zelfde 3D-wereld, maar dit zijn de brandblussers/uitgangen van Danie Craven) */
   const ic=(t)=>{ const T=SAFETY_TYPES[t], big=t==='ap'||t==='exit'; return L.divIcon({className:'',iconSize:[0,0],html:`<div class="sfIcon ${big?'big':''}" style="background:${T.color}">${T.g}</div>`}); };
   if(vid==='dhl'){ for(const s of DHL_SAFETY) L.marker(dhlLL(s.x,s.z),{icon:ic(s.t),pane:'safety'}).bindTooltip(`<b>${SAFETY_TYPES[s.t].label}</b><br>${esc(s.n)}`,{direction:'top'}).addTo(safetyLayer); if(visible.safety!==false && !map.hasLayer(safetyLayer)) safetyLayer.addTo(map); return; }
   for(const s of DC_SAFETY){ L.marker(dcLL(s.x,s.z),{icon:ic(s.t),pane:'safety'}).bindTooltip(`<b>${SAFETY_TYPES[s.t].label}</b><br>${esc(s.n)}`,{direction:'top'}).addTo(safetyLayer); }
@@ -2098,7 +2098,7 @@ function renderLayers(){
     h+=`<label class="layer"><input type="checkbox" data-k="r_${k}" ${visible['r_'+k]?'checked':''}><span class="lineswatch ${t.dash?'dash':''}" style="border-color:${t.color}"></span>${t.label}<span class="n">${n}</span></label>`;
   }
   h+=`<label class="layer"><input type="checkbox" data-k="zones" ${visible.zones?'checked':''}><span class="zoneswatch"></span>Zones<span class="n">${state.zones.length}</span></label>`;
-  if(isDCWorld(curVenue()) && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#d32f2f">H</span>Fire safety, first aid &amp; exits<span class="n">${DC_SAFETY.length+DC_ASSEMBLY.length}</span></label>`;
+  if(curVenue().id==='danie' && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#d32f2f">H</span>Fire safety, first aid &amp; exits<span class="n">${DC_SAFETY.length+DC_ASSEMBLY.length}</span></label>`;
   if(curVenue().id==='dhl' && !document.getElementById('tab3d').classList.contains('on')) h+=`<label class="layer"><input type="checkbox" data-k="safety" ${visible.safety?'checked':''}><span class="dot" style="background:#1e8a4c">+</span>First aid &amp; field access (floor plans)<span class="n">${DHL_SAFETY.length}</span></label>`;
   $('#layers').innerHTML=h;
   $('#layers').querySelectorAll('input').forEach(i=>i.onchange=()=>{ visible[i.dataset.k]=i.checked; if(i.dataset.k==='outline') drawPitch(); if(i.dataset.k==='r_walking') flowRebuild(); applyVisibility(); refresh3D(); });

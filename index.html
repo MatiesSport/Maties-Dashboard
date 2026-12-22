@@ -1258,7 +1258,7 @@ body.mob .hbtn{width:36px}
       </div>
       <div class="addfx" id="addFx">
         <div class="g">
-          <div><label>Opponent</label><input id="fOpp" placeholder="e.g. Kaizer Chiefs"></div>
+          <div><label>Opponent</label><input id="fOpp" placeholder="e.g. UCT Ikeys"></div>
           <div><label>Date</label><input id="fDate" type="date"></div>
           <div><label>Kick-off</label><input id="fTime" type="time" value="15:30"></div>
         </div>
@@ -1770,7 +1770,7 @@ const DC_SAFETY=(()=>{ const L=[], add=(t,x,y,z,n)=>L.push({t,x,y,z,n});
   add('acc',9,0,-124,'Ticket windows 9–14 with queue rails on the gravel, toilets at the gate end (left of the Maties gate)');
   add('acc',73,0,-15,'Stair from the top walkway down the grass bank to the practice-field fence');
   add('acc',71,0,-48.6,'Exit gate to the practice field');
-  add('acc',50,0,93,'South-east entrance/exit: stair with red rails down the bank, 3 turnstiles + double exit gate in the practice-field fence, toilet block and container. Next to the "Home of Stellenbosch FC" board');
+  add('acc',50,0,93,'South-east entrance/exit: stair with red rails down the bank, 3 turnstiles + double exit gate in the practice-field fence, toilet block and container. Next to the "Home of Maties Sport" board');
   return L; })();
 // verzamelpunten (luchtfoto, meters oost/noord vanaf het middenpunt); de plattegrond bij de trap noemt er drie
 const DC_ASSEMBLY=[
@@ -2337,8 +2337,8 @@ $('#modalClose').onclick=()=>$('#modal').classList.remove('show');
 $('#copyBtn').onclick=async()=>{ try{ await navigator.clipboard.writeText($('#modalText').value); toast('Copied'); }catch(e){ $('#modalText').select(); toast('Select and copy with Ctrl+C'); } };
 let __dl=null; try{ window.claude && window.claude.use && window.claude.use('downloads').then(d=>{__dl=d;}).catch(()=>{}); }catch(e){}
 $('#dlBtn').onclick=async()=>{ const data=exportJSON();
-  if(__dl){ try{ await __dl.save({filename:'sfc-security-data.json', data}); }catch(e){ toast('Download cancelled or not allowed'); } return; }
-  try{ const b=new Blob([data],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='sfc-security-data.json'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){ toast('Use Copy'); } };
+  if(__dl){ try{ await __dl.save({filename:'maties-security-data.json', data}); }catch(e){ toast('Download cancelled or not allowed'); } return; }
+  try{ const b=new Blob([data],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='maties-security-data.json'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){ toast('Use Copy'); } };
 $('#importBtn').onclick=()=>$('#importFile').click();
 $('#importFile').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
@@ -4185,7 +4185,7 @@ function buildDanieCraven(group, scenery){
     const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,H+7,8),new THREE.MeshStandardMaterial({color:0xcfd3d6,metalness:.7,roughness:.3})); pole.position.set(-4.6,(H+7)/2,0.6); g.add(pole);
     const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.0),new THREE.MeshStandardMaterial({color:MAROON,side:THREE.DoubleSide})); flag.position.set(-3.75,H+6.3,0.6); g.add(flag);
     { const p2=pole.clone(); p2.position.x=5.4; g.add(p2); const f2=flag.clone(); f2.position.x=6.25; g.add(f2); } // twee vlaggenmasten (IMG_3210)
-    group.add(g); register(g,'homeboard','Board "The Home of Stellenbosch FC"'); }
+    group.add(g); register(g,'homeboard','Board "The Home of Maties Sport"'); }
     // (geen trappen achter de zuidtribune: daar ligt de heuvel)
   }
   // ---- lichtmasten ----

@@ -3068,6 +3068,19 @@ const MAROON=0x6e0c2c, GOLD=0xcf9d42;
 function uvXZ(geo,size=2.4){ const P=geo.attributes.position, uv=[]; for(let i=0;i<P.count;i++) uv.push(P.getX(i)/size,P.getZ(i)/size); geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); return geo; }
 function canvasTex(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d')); const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; }
 
+function rugbyPitchTexture(){
+  // Maties (Jurre 22 dec): rugbyveld i.p.v. voetbal. 80 m (x) x 120 m (z), 10 px/m; speelveld 68 x 100 m, doelgebied 5 m (past binnen hetzelfde grasvlak)
+  return canvasTex(800,1200,g=>{
+    for(let i=0;i<24;i++){ g.fillStyle=i%2?'#3f8f3a':'#4a9c42'; g.fillRect(0,i*50,800,50); }
+    const x0=60,x1=740, Z=m=>600+m*10; g.strokeStyle='#fff'; g.lineWidth=2.4;
+    const ln=(a,b,c,d,dash)=>{ g.setLineDash(dash||[]); g.beginPath(); g.moveTo(a,b); g.lineTo(c,d); g.stroke(); };
+    g.strokeRect(x0,Z(-55),x1-x0,1100); // touchlijnen + doodballijnen
+    for(const s of [-1,1]){ ln(x0,Z(s*50),x1,Z(s*50)); ln(x0,Z(s*28),x1,Z(s*28)); ln(x0,Z(s*10),x1,Z(s*10),[30,22]); ln(x0+50,Z(s*45),x1-50,Z(s*45),[30,22]);
+      for(const x of [x0+50,x0+150,x1-150,x1-50]){ ln(x,Z(s*50)+(s<0?20:-20),x,Z(s*28)+(s<0?-20:20),[30,22]); ln(x,Z(s*28)+(s<0?40:-40),x,Z(s*10)+(s<0?-30:30),[30,22]); } }
+    ln(x0,600,x1,600); ln(400-10,600,400+10,600); ln(400,590,400,610);
+    g.setLineDash([]);
+  });
+}
 function pitchTexture(){
   // 80 m (x) × 120 m (z) at 10 px/m
   return canvasTex(800,1200,g=>{
@@ -4072,9 +4085,9 @@ function buildDanieCraven(group, scenery){
   const plazaW=new THREE.Mesh(new THREE.PlaneGeometry(2.7,120),new THREE.MeshStandardMaterial({color:0xc9c3b6,roughness:1})); plazaW.rotation.x=-Math.PI/2; plazaW.position.set(front+backX-WALK-1.35,0.03,zc); group.add(plazaW); // pad onder de trappen
 
   // ---- reclameborden ----
-  // reclameborden zoals op de wedstrijdfoto's (IMG_2880, 3261, 3262): wisselende sponsorborden van ca. 6 m (betway, PSL, Rama, umbro, Stellenbosch, Motsepe Foundation)
-  const adTex=canvasTex(4096,96,g=>{ const P=[['#161616','#ffffff','betway','700'],['#f3f3f1','#cf1f2d','PSL.co.za','800 italic'],['#c81f2d','#ffffff','@OfficialPSL','700'],['#f1c02e','#1f3f9a','Rama   Rama','600'],['#121212','#ffffff','umbro',''],['#e6b847','#5a0a24','STELLENBOSCH','700'],
-      ['#161616','#ffffff','betway','700'],['#6e0c2c','#ead8ae','STELLENBOSCH FOOTBALL CLUB','600'],['#e1e04a','#1a1a1a','MOTSEPE FOUNDATION','700'],['#c81f2d','#ffffff','f  /OFFICIAL PSL','700'],['#f3f3f1','#cf1f2d','PSL.co.za','800 italic'],['#161616','#ffffff','betway','700']];
+  // reclameborden zoals op de wedstrijdfoto's (IMG_2880, 3261, 3262): borden van ca. 6 m; sinds 22 dec in Maties-stijl (bordeaux/goud/wit) i.p.v. de voetbalsponsors
+  const adTex=canvasTex(4096,96,g=>{ const P=[['#6e0c2c','#ffffff','MATIES','700'],['#e6b847','#5a0a24','MATIES SPORT','700'],['#ffffff','#6e0c2c','STELLENBOSCH UNIVERSITY','700'],['#5a0a24','#e6b847','MATIES RUGBY','700'],['#6e0c2c','#ffffff','MATIES','700'],['#e6b847','#5a0a24','STELLENBOSCH','700'],
+      ['#ffffff','#6e0c2c','MATIES SPORT','700'],['#6e0c2c','#e6b847','STELLENBOSCH UNIVERSITY','600'],['#5a0a24','#ffffff','MATIES','700'],['#e6b847','#5a0a24','MATIES RUGBY','700'],['#ffffff','#6e0c2c','STELLENBOSCH','700'],['#6e0c2c','#ffffff','MATIES SPORT','700']]; // Maties-stijl i.p.v. voetbalsponsors (Jurre 22 dec)
     const W=4096/P.length, sx=0.53; P.forEach(([bg,fg,t,wt],i)=>{ const x0=i*W; g.fillStyle=bg; g.fillRect(x0,0,W,96); g.fillStyle=fg; g.strokeStyle=fg;
       if(t==='umbro'){ for(let k=0;k<4;k++){ const cx=x0+W*(0.2+0.2*k), cy=48; g.lineWidth=6; g.beginPath(); g.moveTo(cx-16,cy); g.lineTo(cx,cy-30); g.lineTo(cx+16,cy); g.lineTo(cx,cy+30); g.closePath(); g.stroke(); g.beginPath(); g.moveTo(cx-6,cy); g.lineTo(cx,cy-12); g.lineTo(cx+6,cy); g.lineTo(cx,cy+12); g.closePath(); g.fill(); } return; }
       const fs=t.length>14?44:66; g.font=`${wt} ${fs}px "Barlow Condensed", Inter, sans-serif`; const tw=g.measureText(t).width*sx; g.save(); g.setTransform(sx,0,0,1,x0+(W-tw)/2,0); g.textBaseline='middle'; g.fillText(t,0,50); g.restore();
@@ -6009,11 +6022,20 @@ function buildStadium(){
   }
   // pitch
   if(!custom){
-  const pitch=new THREE.Mesh(new THREE.PlaneGeometry(80,120),new THREE.MeshStandardMaterial({map:pitchTexture(),roughness:.95}));
+  const pitch=new THREE.Mesh(new THREE.PlaneGeometry(80,120),new THREE.MeshStandardMaterial({map:detailed?rugbyPitchTexture():pitchTexture(),roughness:.95}));
   pitch.rotation.x=-Math.PI/2; pitch.position.y=0.05; pitch.receiveShadow=true; stadium.add(pitch);
   }
   // goals
   const gm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4});
+  if(detailed){ // Maties: rugbypalen (H) op de doellijn, beschermers bordeaux/goud (Jurre 22 dec)
+    const padM=[new THREE.MeshStandardMaterial({color:MAROON,roughness:.8}),new THREE.MeshStandardMaterial({color:GOLD,roughness:.7})];
+    for(const s of [-1,1]){ const gg=new THREE.Group();
+      for(const x of [-2.8,2.8]){ const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.09,14,10),gm); p.position.set(x,7,0); p.castShadow=true; gg.add(p);
+        const pd=new THREE.Mesh(new THREE.BoxGeometry(.6,1.0,.6),padM[0]); pd.position.set(x,.55,0); gg.add(pd);
+        const pd2=new THREE.Mesh(new THREE.BoxGeometry(.61,1.0,.61),padM[1]); pd2.position.set(x,1.55,0); gg.add(pd2); }
+      const cb=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,5.6,8),gm); cb.rotation.z=Math.PI/2; cb.position.set(0,3,0); gg.add(cb);
+      gg.position.z=s*50; stadium.add(gg); }
+  } else
   for(const s of [-1,1]){
     const z=s*52.5; const gg=new THREE.Group();
     for(const x of [-3.66,3.66]){ const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,2.44),gm); p.position.set(x,1.22,0); gg.add(p); }

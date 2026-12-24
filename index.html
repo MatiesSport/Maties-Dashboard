@@ -4264,7 +4264,7 @@ function buildDanieCraven(group, scenery){
     // VIP-parkeerplaats: op wedstrijddagen staan de auto's op de oosthelft van het noordelijke veld (Byers-plan: VIP Parking x -116..-61)
     const carCols=[0xd9d9d9,0x2b2b2b,0x8a1c22,0x6f7d8c,0xe8e4da,0x3c4a5a,0x1f3d6b,0xb8b8b8]; let k=3; const rn=()=>{ k=(k*9301+49297)%233280; return k/233280; };
     const car=(x,z,ry)=>{ if(dcNearFlow(x,z,3.2)) return; const c=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.35,4.3),new THREE.MeshStandardMaterial({color:carCols[Math.floor(rn()*carCols.length)],roughness:.35,metalness:.4})); c.position.set(x,0.72,z); c.rotation.y=ry; c.castShadow=true; group.add(c); };
-    for(const x of [-107.2,-102.8,-92.8]) for(let z=-166;z<=-76;z+=2.6){ if(z>-127&&z<-119) continue; if(rn()<0.8) car(x,z,Math.PI/2); }
+    for(const x of [-107.2,-102.8,-92.8]) for(let z=-166;z<=-76;z+=2.6){ if(z>-127&&z<-119) continue; if(rn()<0.4) car(x,z,Math.PI/2); } // 24 dec Jurre: 'wat minder autos' (was 0.8)
   }
 
   // ---- toegangswegen ten noordwesten + zandvlak voor de spelersbussen ----

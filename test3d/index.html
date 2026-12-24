@@ -1518,6 +1518,7 @@ function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(db)); }catc
 const planCount = p => p ? (p.items||[]).length + (p.routes||[]).length + (p.zones||[]).length : 0;
 const matchById = id => db.matches.find(m=>m.id===id);
 const kickoff = m => new Date(m.date+'T'+(m.time||'15:00')+':00+02:00');
+const calDate = m => { const [y,mo,da]=(m.date||'').split('-').map(Number); return new Date(y,(mo||1)-1,da||1); }; // datum zoals ingevoerd (SA), voor weergave; los van de tijdzone van de kijker (24 dec)
 
 let editMode=false, selected=null, tool=null, drawing=null;
 const visible = {}; Object.keys(TYPES).forEach(k=>visible[k]=true); Object.keys(ROUTE_TYPES).forEach(k=>visible['r_'+k]=true); visible.zones=true; visible.safety=false; // brandveiligheid-laag standaard uit (Jurre, 30 nov)
@@ -2408,7 +2409,7 @@ function nextHome(){ const now=Date.now()-2*3600e3; return db.matches.filter(m=>
 function renderMenu(){
   const nh=nextHome();
   if(nh){
-    const p=db.plans[planKey(nh)]; const d=kickoff(nh);
+    const p=db.plans[planKey(nh)]; const d=calDate(nh);
     $('#nextCard').innerHTML=`<div class="mlabel">Next home match <span>${esc(nh.comp)}</span></div>
       <div class="vs"><div class="tm">Maties</div><div class="v">vs</div><div class="tm">${esc(nh.opp)}</div></div>
       <div class="nextmeta">${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()} · kick-off ${esc(nh.time)} · ${esc(venueOf(nh).name)}</div>
@@ -2426,9 +2427,9 @@ function renderMenu(){
   if(fxPeriod==='next') list=list.concat(db.matches.filter(m=>(!fxHomeOnly||m.home) && m.postponed).sort((a,b)=>kickoff(a)-kickoff(b))); // uitgesteld: onderaan, datum nog onbekend
   let h='', lastM='';
   for(const m of list){
-    const d=kickoff(m); const mk=m.postponed?'Postponed · new date to be confirmed':MONTHS[d.getMonth()]+' '+d.getFullYear();
+    const d=calDate(m), ko=kickoff(m); const mk=m.postponed?'Postponed · new date to be confirmed':MONTHS[d.getMonth()]+' '+d.getFullYear();
     if(mk!==lastM){ h+=`<div class="month">${mk}</div>`; lastM=mk; }
-    const n=planCount(db.plans[planKey(m)]); const past=!m.postponed && d.getTime()<now;
+    const n=planCount(db.plans[planKey(m)]); const past=!m.postponed && ko.getTime()<now;
     h+=`<div class="fx ${m.home?'':'away'} ${past?'past':''}" data-id="${m.id}">
       <div class="dt">${m.postponed?'<b>TBC</b><span>was '+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+'</span>':`<b>${d.getDate()}</b><span>${DAYS[d.getDay()]}${m.time?' · '+esc(m.time):''}</span>`}</div>
       <div><div class="opp">${m.home?'Maties – '+esc(m.opp):esc(m.opp)+' – Maties'}${m.postponed?'<span class="moved pp" title="Postponed; was '+esc(fxLong(m.date,m.time))+'">POSTPONED</span>':m.moved&&!past?'<span class="moved" title="Date or kick-off changed">CHANGED</span>':''}</div><div class="meta">${esc(m.comp)}${m.home?' · '+esc(venueOf(m).name)+(m.venue!=='danie'?', '+esc(venueOf(m).city):''):''}</div></div>
@@ -4264,7 +4265,7 @@ function buildDanieCraven(group, scenery){
     // VIP-parkeerplaats: op wedstrijddagen staan de auto's op de oosthelft van het noordelijke veld (Byers-plan: VIP Parking x -116..-61)
     const carCols=[0xd9d9d9,0x2b2b2b,0x8a1c22,0x6f7d8c,0xe8e4da,0x3c4a5a,0x1f3d6b,0xb8b8b8]; let k=3; const rn=()=>{ k=(k*9301+49297)%233280; return k/233280; };
     const car=(x,z,ry)=>{ if(dcNearFlow(x,z,3.2)) return; const c=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.35,4.3),new THREE.MeshStandardMaterial({color:carCols[Math.floor(rn()*carCols.length)],roughness:.35,metalness:.4})); c.position.set(x,0.72,z); c.rotation.y=ry; c.castShadow=true; group.add(c); };
-    for(const x of [-107.2,-102.8,-92.8]) for(let z=-166;z<=-76;z+=2.6){ if(z>-127&&z<-119) continue; if(rn()<0.8) car(x,z,Math.PI/2); }
+    for(const x of [-107.2,-102.8,-92.8]) for(let z=-166;z<=-76;z+=2.6){ if(z>-127&&z<-119) continue; if(rn()<0.4) car(x,z,Math.PI/2); } // 24 dec Jurre: 'wat minder autos' (was 0.8)
   }
 
   // ---- toegangswegen ten noordwesten + zandvlak voor de spelersbussen ----

@@ -6176,10 +6176,11 @@ function buildMarkers(){
   const TYPES=window.__SFC_TYPES, RT=window.__SFC_RT;
   const anim3=!!window.__SFC_ANIM3D; window.__SFC_ANIM3D=false; const newPos3={};
   const PON=window.__SFC_PHASEON||(()=>true), PH=curVisible.phaseHide; // moment (Before/During/After): buiten focus vervaagd of verborgen
+  const VC_=(()=>{ const V=window.__SFC_VENUE(); return V&&V.center? llToWorld(V.center) : new THREE.Vector3(); })(); // 24 dec: afstandsgrens rond het gekozen stadion (Coetzenburg ligt ~290 m van Danie Craven; posten aan de westkant vielen weg)
   for(const it of curState.items){
     if(curVisible[it.type]===false) continue;
     const on=PON('item',it)||it.id===highlightId; if(!on && PH) continue;
-    const P_=(window.__SFC_POS||(i=>i.ll))(it); const p=llToWorld(P_); if(Math.hypot(p.x,p.z)>450) continue;
+    const P_=(window.__SFC_POS||(i=>i.ll))(it); const p=llToWorld(P_); if(Math.hypot(p.x-VC_.x,p.z-VC_.z)>450) continue;
     const col=new THREE.Color(TYPES[it.type].color); const sel = it.id===highlightId;
     const g=new THREE.Group(); g.position.copy(p); g.position.y=markerGround(p.x,p.z); // op de tribune/omloop/heuvel, niet zwevend of verzonken
     const stick=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,4),new THREE.MeshStandardMaterial({color:0x333333})); stick.position.y=2; g.add(stick);

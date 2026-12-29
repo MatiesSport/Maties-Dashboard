@@ -2163,7 +2163,7 @@ function updatePill(){
   $(s).oninput=()=>{ state.event[k]=$(s).value; save(); updatePill(); renderStats(); if(k==='time'||k==='date'||k==='gates') renderPhase(); };
 });
 
-function renderAll(){ flowRebuild(); renderPhase(); renderMap(); renderStats(); renderLayers(); renderList(); refresh3D(); }
+function renderAll(){ flowRebuild(); renderPhase(); renderMap(); renderStats(); renderLayers(); renderList(); refresh3D(); try{ updateBanner(); }catch(e){} } // 29 dec: melding 'Nothing is on the map' verdwijnt ook als er posten binnenkomen (sync/import)
 
 /* ============ SELECTION & DRAWER ============ */
 function find(kind,id){ return (kind==='item'?state.items:kind==='route'?state.routes:state.zones).find(x=>x.id===id); }

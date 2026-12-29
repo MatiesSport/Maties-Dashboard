@@ -1258,14 +1258,14 @@ body.mob .hbtn{width:36px}
       </div>
       <div class="addfx" id="addFx">
         <div class="g">
-          <div><label>Opponent</label><input id="fOpp" placeholder="e.g. UCT Ikeys"></div>
-          <div><label>Date</label><input id="fDate" type="date"></div>
-          <div><label>Kick-off</label><input id="fTime" type="time" value="15:30"></div>
+          <div><label for="fOpp">Opponent</label><input id="fOpp" placeholder="e.g. UCT Ikeys"></div>
+          <div><label for="fDate">Date</label><input id="fDate" type="date"></div>
+          <div><label for="fTime">Kick-off</label><input id="fTime" type="time" value="15:30"></div>
         </div>
         <div class="g" style="grid-template-columns:1fr 1fr .8fr auto;align-items:end">
-          <div><label>Competition</label><input id="fComp" value="Varsity Cup"></div>
-          <div><label>Stadium</label><select id="fVenue"><option value="danie">Danie Craven Stadium</option><option value="coetzenburg">Coetzenburg Stadium</option></select></div>
-          <div><label>Home or away</label><select id="fHome"><option value="1">Home</option><option value="0">Away</option></select></div>
+          <div><label for="fComp">Competition</label><input id="fComp" value="Varsity Cup"></div>
+          <div><label for="fVenue">Stadium</label><select id="fVenue"><option value="danie">Danie Craven Stadium</option><option value="coetzenburg">Coetzenburg Stadium</option></select></div>
+          <div><label for="fHome">Home or away</label><select id="fHome"><option value="1">Home</option><option value="0">Away</option></select></div>
           <button class="btn pri" id="fSave">Add</button>
         </div>
       </div>
@@ -1330,14 +1330,14 @@ body.mob .hbtn{width:36px}
 
   <div class="sec ev">
     <h3>Event</h3>
-    <label>Match</label><input id="evMatch" placeholder="e.g. Maties – opponent">
+    <label for="evMatch">Match</label><input id="evMatch" placeholder="e.g. Maties – opponent">
     <div class="two">
-      <div><label>Date</label><input id="evDate" type="date"></div>
-      <div><label>Kick-off</label><input id="evTime" type="time"></div>
+      <div><label for="evDate">Date</label><input id="evDate" type="date"></div>
+      <div><label for="evTime">Kick-off</label><input id="evTime" type="time"></div>
     </div>
     <div class="two">
-      <div><label>Gates open</label><input id="evGates" type="time" title="Leave empty to use the time in the plan, or 2 hours before kick-off"></div>
-      <div><label>Expected visitors</label><input id="evVisitors" type="number" min="0" placeholder="0"></div>
+      <div><label for="evGates">Gates open</label><input id="evGates" type="time" title="Leave empty to use the time in the plan, or 2 hours before kick-off"></div>
+      <div><label for="evVisitors">Expected visitors</label><input id="evVisitors" type="number" min="0" placeholder="0"></div>
     </div>
   </div>
 
@@ -1375,7 +1375,7 @@ body.mob .hbtn{width:36px}
   <header>Change date / kick-off</header>
   <div class="bd">
     <p class="who" id="fxeWho"></p><p class="was" id="fxeWas"></p>
-    <div class="g"><div><label>New date</label><input id="fxeDate" type="date"></div><div><label>Kick-off</label><input id="fxeTime" type="time"></div></div>
+    <div class="g"><div><label for="fxeDate">New date</label><input id="fxeDate" type="date"></div><div><label for="fxeTime">Kick-off</label><input id="fxeTime" type="time"></div></div>
     <label class="ppchk"><input type="checkbox" id="fxePP"> Postponed, new date not known yet</label>
   </div>
   <div class="foot"><button class="btn" id="fxeCancel">Cancel</button><button class="btn pri" id="fxeSave">Save</button></div>
@@ -1512,7 +1512,15 @@ function currentKey(){ const m=db.matches.find(x=>x.id===currentId); return m ? 
 const venueOf = m => STADIUMS[m.venue||'danie'] || STADIUMS.danie;
 window.__SFC_VENUE = ()=>{ const v=curVenue(); return {...v, rot: db.venueRot[worldId(v)]!=null ? db.venueRot[worldId(v)] : v.rot}; };
 window.__SFC_SETROT = r=>{ db.venueRot[worldId(curVenue())]=r; save(); };
-function getPlan(id){ if(!db.plans[id]) db.plans[id]=sampleData(); const p=db.plans[id]; p.event=p.event||{match:'',date:'',time:'',visitors:''}; p.items=p.items||[]; p.routes=p.routes||[]; p.zones=p.zones||[]; return p; }
+function getPlan(id){ if(!db.plans[id] || typeof db.plans[id]!=='object') db.plans[id]=sampleData(); const p=db.plans[id];
+  // 29 dec: kapotte/oude gegevens (import, oude versie) mogen het scherm niet laten vastlopen: ontbrekende delen aanvullen, onbruikbare posten/routes/zones overslaan
+  const okLL=q=>Array.isArray(q)&&q.length>=2&&isFinite(q[0])&&isFinite(q[1])&&q[0]!==null&&q[1]!==null&&typeof q[0]!=='string'&&typeof q[1]!=='string';
+  if(!p.config||typeof p.config!=='object') p.config={center:[...STADIUM.center],rotation:0}; if(!okLL(p.config.center)) p.config.center=[...STADIUM.center];
+  if(!p.event||typeof p.event!=='object') p.event={match:'',date:'',time:'',visitors:''};
+  p.items=(Array.isArray(p.items)?p.items:[]).filter(o=>o&&TYPES[o.type]&&okLL(o.ll));
+  p.routes=(Array.isArray(p.routes)?p.routes:[]).filter(o=>o&&ROUTE_TYPES[o.type]&&Array.isArray(o.pts)&&o.pts.length>=2&&o.pts.every(okLL));
+  p.zones=(Array.isArray(p.zones)?p.zones:[]).filter(o=>o&&Array.isArray(o.pts)&&o.pts.length>=3&&o.pts.every(okLL));
+  return p; }
 let state = getPlan('base');
 function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(db)); }catch(e){} if(window.__sfcSyncQueue) window.__sfcSyncQueue(); }
 const planCount = p => p ? (p.items||[]).length + (p.routes||[]).length + (p.zones||[]).length : 0;
@@ -2542,9 +2550,9 @@ function renderDropdown(){
   const list=db.matches.filter(m=>m.home).sort((a,b)=>kickoff(a)-kickoff(b));
   const now=Date.now()-2*3600e3; let h='', lastM='';
   for(const m of list){
-    const d=kickoff(m); const mk=MONTHS[d.getMonth()]+' '+d.getFullYear(); const n=planCount(db.plans[planKey(m)]);
+    const d=calDate(m), ko=kickoff(m); const mk=MONTHS[d.getMonth()]+' '+d.getFullYear(); const n=planCount(db.plans[planKey(m)]);
     if(mk!==lastM){ h+=`<div class="mm">${mk}</div>`; lastM=mk; }
-    h+=`<div class="mi ${m.id===currentId?'cur':''} ${d.getTime()<now?'past':''}" data-id="${m.id}"><div class="d"><b>${d.getDate()}</b><span>${DAYS[d.getDay()]}</span></div><div><div class="o">vs ${esc(m.opp)}</div><div class="s">${m.postponed?'postponed · date TBC':m.score?'result '+esc(m.score):'kick-off '+esc(m.time)} · ${esc(venueOf(m).name)}</div></div><span class="n ${n?'ok':''}">${n?n:'empty'}</span></div>`;
+    h+=`<div class="mi ${m.id===currentId?'cur':''} ${ko.getTime()<now?'past':''}" data-id="${m.id}"><div class="d"><b>${d.getDate()}</b><span>${DAYS[d.getDay()]}</span></div><div><div class="o">vs ${esc(m.opp)}</div><div class="s">${m.postponed?'postponed · date TBC':m.score?'result '+esc(m.score):'kick-off '+esc(m.time)} · ${esc(venueOf(m).name)}</div></div><span class="n ${n?'ok':''}">${n?n:'empty'}</span></div>`;
   }
   const dd=$('#mdd'); dd.innerHTML=h||'<div class="mm">No home matches</div>';
   const r=$('#matchPill').getBoundingClientRect(); dd.style.left=Math.max(8,Math.min(r.left, innerWidth-350))+'px'; dd.style.top=isMob()?(r.bottom+6)+'px':'';
@@ -2837,8 +2845,8 @@ const Gate = (()=>{
   function show(h){ g().classList.remove('hide'); body().innerHTML=h; addEyes(body()); const f=body().querySelector('input'); if(f) setTimeout(()=>f.focus(),50); }
   function busy(btn,on,txt){ btn.disabled=on; if(txt) btn.textContent=txt; }
   function login(msg){
-    show(`<label>Account name</label><input id="gName" autocomplete="username" autocapitalize="none" spellcheck="false">
-      <label>Password</label><input id="gPw" type="password" autocomplete="current-password">
+    show(`<label for="gName">Account name</label><input id="gName" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="gPw">Password</label><input id="gPw" type="password" autocomplete="current-password">
       <button id="gGo">Sign in</button><div class="gmsg" id="gMsg">${esc(msg||'')}</div>
       <p style="margin-top:12px;opacity:.8">No account or forgot the password? Ask the Maties Sport admin.</p>`);
     const go=async()=>{ const b=$('#gGo'); busy(b,true,'Signing in…'); $('#gMsg').textContent='';
@@ -2848,9 +2856,9 @@ const Gate = (()=>{
   }
   function setup(code){
     show(`<p>Welcome! Choose the account name and password you will use to sign in.</p>
-      <label>Account name</label><input id="gName" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. jurre">
-      <label>Password (at least 8 characters)</label><input id="gPw" type="password" autocomplete="new-password">
-      <label>Repeat password</label><input id="gPw2" type="password" autocomplete="new-password">
+      <label for="gName">Account name</label><input id="gName" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="e.g. jurre">
+      <label for="gPw">Password (at least 8 characters)</label><input id="gPw" type="password" autocomplete="new-password">
+      <label for="gPw2">Repeat password</label><input id="gPw2" type="password" autocomplete="new-password">
       <button id="gGo">Create account</button><div class="gmsg" id="gMsg"></div>`);
     const go=async()=>{ const b=$('#gGo'), m=$('#gMsg'); m.textContent='';
       if($('#gPw').value!==$('#gPw2').value){ m.textContent='The two passwords are not the same'; return; }
@@ -2865,7 +2873,7 @@ const Gate = (()=>{
   }
   function stewardPw(msg){
     show(`<p><b>Steward access</b><br>Enter the password for this match. You got it together with the link.</p>
-      <label>Password</label><input id="gPw" type="password" autocapitalize="none" autocomplete="off" spellcheck="false">
+      <label for="gPw">Password</label><input id="gPw" type="password" autocapitalize="none" autocomplete="off" spellcheck="false">
       <button id="gGo">Open</button><div class="gmsg" id="gMsg">${esc(msg||'')}</div>
       <button class="link" id="gIn">I have an account: sign in</button>`);
     const go=async()=>{ const b=$('#gGo'), m=$('#gMsg'), pw=$('#gPw').value.trim(); m.textContent=''; if(!pw) return; busy(b,true,'Checking…');
@@ -2947,11 +2955,11 @@ const Acct = (()=>{
     h+=`</table>
       <h4>New account</h4>
       <div class="frow">
-        <div><label>Name (shown in the dashboard)</label><input id="naLabel" placeholder="e.g. Stewards" style="width:170px"></div>
-        <div><label>Sign-in name</label><input id="naName" placeholder="e.g. stewards" style="width:130px" autocapitalize="none"></div>
-        <div><label>Password</label><input id="naPw" style="width:130px"></div>
-        <div><label>May</label><select id="naRole"><option value="viewer">${ROLE_NAMES.viewer}</option><option value="partner">${ROLE_NAMES.partner}</option><option value="admin">${ROLE_NAMES.admin}</option></select></div>
-        <div><label>Matches</label><select id="naScope"><option value="all">All matches</option><option value="pick">Choose…</option></select></div>
+        <div><label for="naLabel">Name (shown in the dashboard)</label><input id="naLabel" placeholder="e.g. Stewards" style="width:170px"></div>
+        <div><label for="naName">Sign-in name</label><input id="naName" placeholder="e.g. stewards" style="width:130px" autocapitalize="none"></div>
+        <div><label for="naPw">Password</label><input id="naPw" style="width:130px"></div>
+        <div><label for="naRole">May</label><select id="naRole"><option value="viewer">${ROLE_NAMES.viewer}</option><option value="partner">${ROLE_NAMES.partner}</option><option value="admin">${ROLE_NAMES.admin}</option></select></div>
+        <div><label for="naScope">Matches</label><select id="naScope"><option value="all">All matches</option><option value="pick">Choose…</option></select></div>
       </div>
       <div id="naPick" style="display:none"></div>
       <div class="frow" style="margin-top:8px"><button class="btn pri" id="naGo">Create account</button><span class="muted" id="naMsg" style="font-size:12.5px"></span></div>`;
@@ -2991,10 +2999,10 @@ const Acct = (()=>{
     const stwUrl=t=>base+'#'+(/^[0-9a-f]{64}$/.test(SFC_UNLOCK)?'staticrypt_pwd='+SFC_UNLOCK+'&remember_me&':'')+'s='+t;
     const now=Date.now(); const hm=homeMatches().filter(m=>new Date(m.date+'T23:59').getTime()>=now-86400e3);
     let h=`<p class="hint">A steward link opens the plan of one match, read only, without an account. Each link has its own password and stops working at the time you set. Share the link and the password with the stewards for that match.</p>
-      <div class="frow"><div><label>Match</label><select id="slMatch">${hm.map(m=>`<option value="${esc(m.id)}">${esc(mLabel(m))}</option>`).join('')}</select></div>
-      <div><label>For (optional)</label><input id="slLabel" placeholder="e.g. Stewards" style="width:150px"></div>
-      <div><label>Password</label><input id="slPw" style="width:110px" autocapitalize="none"></div>
-      <div><label>Valid until</label><input id="slUntil" type="datetime-local"></div>
+      <div class="frow"><div><label for="slMatch">Match</label><select id="slMatch">${hm.map(m=>`<option value="${esc(m.id)}">${esc(mLabel(m))}</option>`).join('')}</select></div>
+      <div><label for="slLabel">For (optional)</label><input id="slLabel" placeholder="e.g. Stewards" style="width:150px"></div>
+      <div><label for="slPw">Password</label><input id="slPw" style="width:110px" autocapitalize="none"></div>
+      <div><label for="slUntil">Valid until</label><input id="slUntil" type="datetime-local"></div>
       <button class="btn pri" id="slGo">Make link</button></div>
       <div class="newlink" id="slNew"><input readonly id="slUrl"><button class="btn mini pri" id="slCopy">Copy</button></div>
       <h4>Links</h4>`;
@@ -3016,7 +3024,7 @@ const Acct = (()=>{
         try{ await Auth.rest('ms_steward_links?token=eq.'+t,{method:'DELETE'}); toast('Link withdrawn'); links(); }catch(e){ toast(e.message); } }); });
   }
   function password(){
-    open('Change my password',`<div class="frow"><div><label>New password (at least 8 characters)</label><input id="cpA" type="password" autocomplete="new-password" style="width:220px"></div><div><label>Repeat</label><input id="cpB" type="password" autocomplete="new-password" style="width:220px"></div><button class="btn pri" id="cpGo">Save</button></div><p class="hint" id="cpMsg"></p>
+    open('Change my password',`<div class="frow"><div><label for="cpA">New password (at least 8 characters)</label><input id="cpA" type="password" autocomplete="new-password" style="width:220px"></div><div><label for="cpB">Repeat</label><input id="cpB" type="password" autocomplete="new-password" style="width:220px"></div><button class="btn pri" id="cpGo">Save</button></div><p class="hint" id="cpMsg"></p>
       <p class="hint">Note: if this is a group account, everyone in the group needs the new password.</p>`);
     $('#cpGo').onclick=async()=>{ if($('#cpA').value!==$('#cpB').value){ $('#cpMsg').textContent='The two passwords are not the same'; return; }
       try{ await Auth.changePassword($('#cpA').value); $('#cpMsg').textContent='Password changed.'; toast('Password changed'); }catch(e){ $('#cpMsg').textContent=e.message; } };

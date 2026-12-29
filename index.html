@@ -2329,7 +2329,7 @@ map.on('click',e=>{
   drawing.pts.push(ll);
   if(tempLayer) map.removeLayer(tempLayer);
   const col = drawing.kind==='zone'?'#6e0c2c':ROUTE_TYPES[drawing.type].color;
-  tempLayer = (drawing.kind==='zone'&&drawing.pts.length>2 ? L.polygon(drawing.pts,{color:col,weight:2,fillOpacity:.15,dashArray:'5 5'}) : L.polyline(drawing.pts,{color:col,weight:4,dashArray:'5 5'})).addTo(map);
+  tempLayer = (drawing.kind==='zone'&&drawing.pts.length>2 ? L.polygon(drawing.pts,{color:col,weight:2,fillOpacity:.15,dashArray:'5 5',interactive:false}) : L.polyline(drawing.pts,{color:col,weight:4,dashArray:'5 5',interactive:false})).addTo(map);
 });
 map.on('dblclick',e=>{ if(drawing){ L.DomEvent.stop(e); drawing.pts.pop(); finishDrawing(); } });
 document.addEventListener('keydown',e=>{

@@ -1,6 +1,7 @@
 # Keeps the Maties Sport dashboard online without anyone having to do anything.
-# - Every 2 days it makes a real database request to Supabase, so the free
-#   project is never paused for inactivity (Supabase pauses after ~7 days).
+# - Six times a day it makes a real database request to Supabase, so the free
+#   project is not paused for inactivity (Supabase looks at the past 7 days
+#   and advises a few database requests every day).
 # - It checks that the live site and the 3D library still respond.
 # - It keeps itself switched on: GitHub stops scheduled workflows in a public
 #   repo after 60 days without activity, so it re-enables itself and writes a
@@ -11,7 +12,7 @@ name: Keep site online
 
 on:
   schedule:
-    - cron: '17 4 */2 * *'   # every 2 days, 06:17 South African time
+    - cron: '17 */4 * * *'    # every 4 hours (02:17, 06:17, 10:17 ... South African time)
   workflow_dispatch:          # "Run workflow" button on the Actions tab
   push:
     branches: [main]

@@ -8,7 +8,7 @@ Database-opbouw: `supabase/schema.sql` (alleen nodig om een nieuw, leeg project 
 Dit is een aparte kopie van het SFC-dashboard. Het heeft eigen accounts en een eigen database; niets hiervan is gekoppeld aan SFC.
 
 ## Wat vanzelf gebeurt
-- **Keep site online** (`.github/workflows/keepalive.yml`) draait om de 2 dagen:
+- **Keep site online** (`.github/workflows/keepalive.yml`) draait elke 4 uur:
   doet een echte databasevraag zodat Supabase niet in slaap valt, controleert de live site en de 3D-bibliotheek,
   en houdt zichzelf aan (schrijft af en toe een hartslag naar branch `keepalive`; die branch niet weggooien).
   Handmatig starten: tab **Actions** → *Keep site online* → **Run workflow**.

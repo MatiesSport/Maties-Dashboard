@@ -964,7 +964,8 @@ table.zt tr.z:hover td{background:#faf3ea}
 .fx.past{opacity:.88}
 .fx .dt{text-align:center;line-height:1}
 .fx .dt b{font-family:"Barlow Condensed";font-size:28px;display:block}
-.fx .dt span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.fx .dt span.tm{display:block;margin-top:2px;letter-spacing:.02em}
+.dt span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .fx.away .dt span{color:rgba(255,255,255,.7)}
 .fx .opp{font-weight:700;font-size:15px}
 .fx .meta{font-size:12px;color:var(--muted);margin-top:2px}
@@ -1047,7 +1048,8 @@ table.zt tr.z:hover td{background:#faf3ea}
 /* ---- accounts (stap 4) ---- */
 #gate{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;background:radial-gradient(circle at 30% 20%,#8a1238,#3d0618 70%);color:#fff;font-family:Inter,system-ui,sans-serif}
 #gate.hide{display:none}
-#gate .gbox{width:min(400px,92vw);background:rgba(255,255,255,.06);border:1px solid rgba(232,196,120,.45);border-radius:18px;padding:26px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#gate #gateLogo{display:block;width:72px;height:72px;margin:0 0 14px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.4))}#gateLogo[hidden]{display:none}
+.gbox{width:min(400px,92vw);background:rgba(255,255,255,.06);border:1px solid rgba(232,196,120,.45);border-radius:18px;padding:26px 26px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 #gate small{letter-spacing:.18em;font-size:11px;color:#e8c478;font-weight:700}
 #gate h1{font-family:"Barlow Condensed",Inter,sans-serif;font-size:34px;margin:2px 0 16px;letter-spacing:.03em}
 #gate h1 span{color:#e8c478}
@@ -1237,7 +1239,7 @@ body.mob .hbtn{width:36px}
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body>
-<div id="gate"><div class="gbox"><small>MATIES SPORT</small><h1>SECURITY <span>DASHBOARD</span></h1><div id="gateBody"><p>Loading…</p></div></div></div>
+<div id="gate"><div class="gbox"><img id="gateLogo" alt="" hidden><small>MATIES SPORT</small><h1>SECURITY <span>DASHBOARD</span></h1><div id="gateBody"><p>Loading…</p></div></div></div>
 <div id="acct"><div class="box"><header><span id="acctTitle">People &amp; access</span><button class="x" id="acctClose" title="Close">×</button></header><div class="abody" id="acctBody"></div></div></div>
 <div id="udd"></div>
 <div id="menu">
@@ -2410,6 +2412,7 @@ setInterval(tick,1000); tick();
 
 /* ============ MENU ============ */
 const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+document.addEventListener('DOMContentLoaded',()=>{ const g=document.getElementById('gateLogo'), m=document.querySelector('.mtop img'); if(g&&m&&m.src){ g.src=m.src; g.hidden=false; } });
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
 let fxPeriod='next', fxHomeOnly=true;
 function result(m){ if(!m.score) return null; const [a,b]=m.score.split('-').map(Number); const s=m.home?a:b, o=m.home?b:a; return {s,o,r:s>o?'W':s<o?'L':'D'}; }
@@ -2439,7 +2442,7 @@ function renderMenu(){
     if(mk!==lastM){ h+=`<div class="month">${mk}</div>`; lastM=mk; }
     const n=planCount(db.plans[planKey(m)]); const past=!m.postponed && ko.getTime()<now;
     h+=`<div class="fx ${m.home?'':'away'} ${past?'past':''}" data-id="${m.id}">
-      <div class="dt">${m.postponed?'<b>TBC</b><span>was '+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+'</span>':`<b>${d.getDate()}</b><span>${DAYS[d.getDay()]}${m.time?' · '+esc(m.time):''}</span>`}</div>
+      <div class="dt">${m.postponed?'<b>TBC</b><span>was '+d.getDate()+' '+MONTHS[d.getMonth()].slice(0,3)+'</span>':`<b>${d.getDate()}</b><span>${DAYS[d.getDay()]}</span>${m.time?'<span class="tm">'+esc(m.time)+'</span>':''}`}</div>
       <div><div class="opp">${m.home?'Maties – '+esc(m.opp):esc(m.opp)+' – Maties'}${m.postponed?'<span class="moved pp" title="Postponed; was '+esc(fxLong(m.date,m.time))+'">POSTPONED</span>':m.moved&&!past?'<span class="moved" title="Date or kick-off changed">CHANGED</span>':''}</div><div class="meta">${esc(m.comp)}${m.home?' · '+esc(venueOf(m).name)+(m.venue!=='danie'?', '+esc(venueOf(m).city):''):''}</div></div>
       <div class="st">${(()=>{const r=result(m); return r?`<span class="res ${r.r}">${r.r} ${m.score}</span> `:''})()}<span class="tag ${m.home?'home':'away'}">${m.home?'HOME':'AWAY'}</span>${m.home?`<br><span class="tag ${n?'plan':'noplan'}">${n?n+' items':'no set-up'}</span>`:''}</div>
       <button class="edt" title="Change date / time">✎</button><button class="del" title="Delete match">×</button>

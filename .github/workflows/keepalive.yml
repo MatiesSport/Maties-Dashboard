@@ -37,15 +37,16 @@ jobs:
     steps:
       - name: Supabase database request (keeps the free project awake)
         run: |
+          host=${SUPABASE_URL#https://}; getent hosts "$host" && echo "DNS OK: $host" || echo "::warning::DNS lookup failed for $host (project paused or removed?)"
           for i in 1 2 3 4 5; do
             # ms_steward with a made-up link token: a real query on the
             # database that returns null and changes nothing.
-            code=$(curl -s -o out.txt -w '%{http_code}' --max-time 30 \
+            code=$(curl -sS -o out.txt -w '%{http_code}' --max-time 30 \
               -X POST "$SUPABASE_URL/rest/v1/rpc/ms_steward" \
               -H "apikey: $SUPABASE_KEY" -H 'Content-Type: application/json' \
-              -d '{"t":"keepalive","p":""}') || code=000
+              -d '{"t":"keepalive","p":""}' 2>err.txt) || code=000
             if [ "$code" = 200 ]; then echo "Supabase OK (attempt $i): $(cat out.txt)"; exit 0; fi
-            echo "Attempt $i: HTTP $code $(head -c 300 out.txt 2>/dev/null)"; sleep 60
+            echo "Attempt $i: HTTP $code $(head -c 300 out.txt 2>/dev/null) $(head -c 300 err.txt 2>/dev/null)"; sleep 60
           done
           echo "::error::Supabase does not answer. The project may be paused: open https://supabase.com/dashboard, choose project maties-dashboard and press Restore."
           exit 1
